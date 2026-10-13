@@ -1,0 +1,10 @@
+exec scaff new demo --layer go/service --layer web/islands --set bin=demod
+stdout 'created demo'
+exists demo/package.json
+exists demo/web/src/counter.tsx
+exists demo/internal/web/index.gohtml
+exists demo/.claude/skills/solid-islands/SKILL.md
+grep '"packageManager": "bun@' demo/package.json
+grep '^!\.claude/skills/solid-islands/$' demo/.gitignore
+grep 'web-islands.md' demo/AGENTS.md
+agent-check demo

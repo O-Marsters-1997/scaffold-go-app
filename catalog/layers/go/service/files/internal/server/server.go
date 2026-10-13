@@ -11,9 +11,14 @@ import (
 
 const shutdownTimeout = 10 * time.Second
 
+var mounts []func(*http.ServeMux)
+
 func Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", health)
+	for _, mount := range mounts {
+		mount(mux)
+	}
 	return mux
 }
 
