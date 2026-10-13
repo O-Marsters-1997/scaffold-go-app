@@ -54,6 +54,10 @@ func checkSkillsLock(dir string) error {
 	}
 	var errs []error
 	for name := range lock.Skills {
+		if !filepath.IsLocal(name) {
+			errs = append(errs, fmt.Errorf("skills-lock.json entry %q is not a plain skill name", name))
+			continue
+		}
 		if _, err := os.Stat(filepath.Join(dir, ".agents", "skills", name, "SKILL.md")); err != nil {
 			errs = append(errs, fmt.Errorf("skills-lock.json entry %q does not resolve: %w", name, err))
 		}
@@ -115,7 +119,7 @@ func checkSymlinks(dir string) error {
 		if err != nil {
 			return err
 		}
-		if rel == ".git" || rel == ".agents" {
+		if d.IsDir() && (rel == ".git" || rel == ".agents") {
 			return filepath.SkipDir
 		}
 		if d.Type()&fs.ModeSymlink == 0 {

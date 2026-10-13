@@ -81,6 +81,9 @@ func diffTrees(want, got string) error {
 		if !bytes.Equal(wb, gb) {
 			diffs = append(diffs, "changed: "+rel)
 		}
+		if isExec(wp) != isExec(gp) {
+			diffs = append(diffs, "mode changed: "+rel)
+		}
 	}
 	for rel := range gotFiles {
 		if _, ok := wantFiles[rel]; !ok {
@@ -108,9 +111,21 @@ func copyTree(src, dst string) error {
 		if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
 			return err
 		}
-		if err := os.WriteFile(out, data, 0o644); err != nil {
+		mode := os.FileMode(0o644)
+		if isExec(path) {
+			mode = 0o755
+		}
+		if err := os.WriteFile(out, data, mode); err != nil {
+			return err
+		}
+		if err := os.Chmod(out, mode); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func isExec(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode()&0o111 != 0
 }
