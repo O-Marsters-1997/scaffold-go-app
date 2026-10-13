@@ -4,6 +4,7 @@ stdout '^  base$'
 stdout '^  go \(requires: base\)$'
 stdout '^  go/cli \(requires: go\)$'
 stdout '^  go/service \(requires: go\)$'
+stdout '^  web/spa \(requires: go/service\)$'
 stdout 'presets:'
 stdout '^  cli: Go CLI with goreleaser and Homebrew release \(layers: base, go, go/cli\)$'
 ! stderr .
