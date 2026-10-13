@@ -1,0 +1,17 @@
+exec scaff --catalog cat list
+stdout '^  base$'
+stdout '^  rust \(requires: base\)$'
+stdout '^  web/ui \(requires: rust\)$'
+stdout '^  api: Rust API \(layers: base, rust\)$'
+! stdout 'go/cli'
+
+-- cat/presets.yaml --
+api:
+  description: Rust API
+  layers: [base, rust]
+-- cat/layers/base/layer.yaml --
+post: [git init]
+-- cat/layers/rust/layer.yaml --
+requires: [base]
+-- cat/layers/web/ui/layer.yaml --
+requires: [rust]
