@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/mattn/go-isatty"
 	"github.com/urfave/cli/v3"
 
 	"github.com/O-Marsters-1997/scaffold-go-app/internal/catalog"
+	"github.com/O-Marsters-1997/scaffold-go-app/internal/form"
 	"github.com/O-Marsters-1997/scaffold-go-app/internal/scaffold"
 )
 
@@ -45,6 +48,9 @@ func newCommand(embeddedRef string) *cli.Command {
 				return err
 			}
 			s := scaffold.Scaffolder{Catalog: c, Runner: runner}
+			if len(layers) == 0 {
+				s.Asker = formAsker()
+			}
 			_, err = s.New(ctx, scaffold.Request{
 				Dir:     name,
 				Name:    filepath.Base(abs),
@@ -60,7 +66,19 @@ func newCommand(embeddedRef string) *cli.Command {
 	}
 }
 
-var errNoLayers = errors.New("new needs --preset or at least one --layer")
+func formAsker() scaffold.Asker {
+	if asker != nil {
+		return asker
+	}
+	if isTTY(os.Stdin) && isTTY(os.Stdout) {
+		return &form.Form{}
+	}
+	return nil
+}
+
+func isTTY(f *os.File) bool {
+	return isatty.IsTerminal(f.Fd())
+}
 
 func selectLayers(c *catalog.Catalog, presetName string, extra []string) ([]string, error) {
 	var layers []string
@@ -71,11 +89,7 @@ func selectLayers(c *catalog.Catalog, presetName string, extra []string) ([]stri
 		}
 		layers = append(layers, preset.Layers...)
 	}
-	layers = append(layers, extra...)
-	if len(layers) == 0 {
-		return nil, errNoLayers
-	}
-	return layers, nil
+	return append(layers, extra...), nil
 }
 
 func parseSets(sets []string) (map[string]string, error) {

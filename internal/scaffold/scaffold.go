@@ -56,9 +56,15 @@ type Request struct {
 	Answers map[string]string
 }
 
+type Asker interface {
+	ChooseLayers(ctx context.Context, c *catalog.Catalog) ([]string, error)
+	Ask(ctx context.Context, layer string, qs []catalog.Question) (map[string]string, error)
+}
+
 type Scaffolder struct {
 	Catalog *catalog.Catalog
 	Runner  Runner
+	Asker   Asker
 }
 
 type AnswersFile struct {
@@ -79,6 +85,7 @@ func (e MissingAnswerError) Error() string {
 
 var (
 	ErrTargetNotEmpty = errors.New("target directory is not empty")
+	ErrNoLayers       = errors.New("new needs --preset or at least one --layer")
 	ErrNotScaffolded  = errors.New("no .scaffold.yaml in directory")
 )
 
@@ -86,7 +93,18 @@ func (s *Scaffolder) New(ctx context.Context, req Request) (AnswersFile, error) 
 	if err := ensureEmpty(req.Dir); err != nil {
 		return AnswersFile{}, err
 	}
-	layers, err := s.Catalog.Resolve(req.Layers)
+	requested := req.Layers
+	if len(requested) == 0 {
+		if s.Asker == nil {
+			return AnswersFile{}, ErrNoLayers
+		}
+		var err error
+		requested, err = s.Asker.ChooseLayers(ctx, s.Catalog)
+		if err != nil {
+			return AnswersFile{}, fmt.Errorf("choose layers: %w", err)
+		}
+	}
+	layers, err := s.Catalog.Resolve(requested)
 	if err != nil {
 		return AnswersFile{}, fmt.Errorf("resolve layers: %w", err)
 	}
@@ -141,7 +159,7 @@ func ReadAnswersFile(dir string) (AnswersFile, error) {
 }
 
 func (s *Scaffolder) apply(ctx context.Context, dir, name string, layers []catalog.Layer, names []string, prior AnswersFile, set map[string]string) (AnswersFile, error) {
-	answers, err := answer(layers, name, set, prior.Answers, names)
+	answers, err := s.answer(ctx, layers, name, set, prior.Answers, names)
 	if err != nil {
 		return AnswersFile{}, err
 	}
@@ -226,7 +244,7 @@ func dedupSkills(layers []catalog.Layer) []string {
 	return out
 }
 
-func answer(layers []catalog.Layer, name string, set map[string]string, prior map[string]any, names []string) (map[string]any, error) {
+func (s *Scaffolder) answer(ctx context.Context, layers []catalog.Layer, name string, set map[string]string, prior map[string]any, names []string) (map[string]any, error) {
 	answers := maps.Clone(prior)
 	if answers == nil {
 		answers = map[string]any{}
@@ -237,13 +255,24 @@ func answer(layers []catalog.Layer, name string, set map[string]string, prior ma
 		}
 	}
 	known := map[string]bool{}
+	given := maps.Clone(set)
+	if given == nil {
+		given = map[string]string{}
+	}
 	for _, l := range layers {
+		if s.Asker != nil {
+			asked, err := s.askLayer(ctx, l, given, render.Data{Name: name, Answers: answers, Layers: names})
+			if err != nil {
+				return nil, err
+			}
+			maps.Copy(given, asked)
+		}
 		for _, q := range l.Questions {
 			known[q.Name] = true
 			if _, done := answers[q.Name]; done {
 				continue
 			}
-			raw, ok := set[q.Name]
+			raw, ok := given[q.Name]
 			if !ok {
 				if q.Default == "" {
 					return nil, MissingAnswerError{Layer: l.Path, Question: q.Name}
@@ -267,6 +296,40 @@ func answer(layers []catalog.Layer, name string, set map[string]string, prior ma
 		}
 	}
 	return answers, nil
+}
+
+func (s *Scaffolder) askLayer(ctx context.Context, l catalog.Layer, given map[string]string, data render.Data) (map[string]string, error) {
+	var qs []catalog.Question
+	for _, q := range l.Questions {
+		if _, done := given[q.Name]; done {
+			continue
+		}
+		if _, done := data.Answers[q.Name]; done {
+			continue
+		}
+		if q.Default != "" {
+			def, err := renderDefault(q, data)
+			if err != nil {
+				def = ""
+			}
+			q.Default = def
+		}
+		qs = append(qs, q)
+	}
+	if len(qs) == 0 {
+		return nil, nil
+	}
+	asked, err := s.Asker.Ask(ctx, l.Path, qs)
+	if err != nil {
+		return nil, fmt.Errorf("layer %s: ask questions: %w", l.Path, err)
+	}
+	out := map[string]string{}
+	for _, q := range qs {
+		if v := asked[q.Name]; v != "" {
+			out[q.Name] = v
+		}
+	}
+	return out, nil
 }
 
 func renderDefault(q catalog.Question, data render.Data) (string, error) {

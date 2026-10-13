@@ -41,7 +41,6 @@ func TestSelectLayersErrors(t *testing.T) {
 		preset string
 		want   error
 	}{
-		{name: "neither", want: errNoLayers},
 		{name: "unknown preset", preset: "nope", want: catalog.ErrUnknownPreset},
 	}
 	for _, tt := range tests {
