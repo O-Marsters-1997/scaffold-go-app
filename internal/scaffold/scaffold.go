@@ -77,7 +77,10 @@ func (e MissingAnswerError) Error() string {
 	return fmt.Sprintf("layer %s: question %q has no answer and no default; pass --set %s=VALUE", e.Layer, e.Question, e.Question)
 }
 
-var ErrTargetNotEmpty = errors.New("target directory is not empty")
+var (
+	ErrTargetNotEmpty = errors.New("target directory is not empty")
+	ErrNotScaffolded  = errors.New("no .scaffold.yaml in directory")
+)
 
 func (s *Scaffolder) New(ctx context.Context, req Request) (AnswersFile, error) {
 	if err := ensureEmpty(req.Dir); err != nil {
@@ -92,30 +95,76 @@ func (s *Scaffolder) New(ctx context.Context, req Request) (AnswersFile, error) 
 		names[i] = l.Path
 	}
 
-	answers, err := answer(layers, req, names)
+	return s.apply(ctx, req.Dir, req.Name, layers, names, AnswersFile{}, req.Answers)
+}
+
+func (s *Scaffolder) Add(ctx context.Context, dir, layer string, answers map[string]string) (AnswersFile, error) {
+	prior, err := ReadAnswersFile(dir)
+	if err != nil {
+		return AnswersFile{}, err
+	}
+	resolved, err := s.Catalog.Resolve([]string{layer})
+	if err != nil {
+		return AnswersFile{}, fmt.Errorf("resolve layers: %w", err)
+	}
+	var fresh []catalog.Layer
+	names := slices.Clone(prior.Layers)
+	for _, l := range resolved {
+		if !slices.Contains(prior.Layers, l.Path) {
+			fresh = append(fresh, l)
+			names = append(names, l.Path)
+		}
+	}
+	if len(fresh) == 0 {
+		return prior, nil
+	}
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return AnswersFile{}, fmt.Errorf("resolve %s: %w", dir, err)
+	}
+	return s.apply(ctx, dir, filepath.Base(abs), fresh, names, prior, answers)
+}
+
+func ReadAnswersFile(dir string) (AnswersFile, error) {
+	data, err := os.ReadFile(filepath.Join(dir, AnswersFileName))
+	if errors.Is(err, os.ErrNotExist) {
+		return AnswersFile{}, fmt.Errorf("%w: %s", ErrNotScaffolded, dir)
+	}
+	if err != nil {
+		return AnswersFile{}, fmt.Errorf("read %s: %w", AnswersFileName, err)
+	}
+	var af AnswersFile
+	if err := yaml.Unmarshal(data, &af); err != nil {
+		return AnswersFile{}, fmt.Errorf("decode %s: %w", AnswersFileName, err)
+	}
+	return af, nil
+}
+
+func (s *Scaffolder) apply(ctx context.Context, dir, name string, layers []catalog.Layer, names []string, prior AnswersFile, set map[string]string) (AnswersFile, error) {
+	answers, err := answer(layers, name, set, prior.Answers, names)
 	if err != nil {
 		return AnswersFile{}, err
 	}
 
-	data := render.Data{Name: req.Name, Answers: answers, Layers: names}
-	writes, err := render.Plan(os.DirFS(req.Dir), layers, data)
+	data := render.Data{Name: name, Answers: answers, Layers: names}
+	writes, err := render.Plan(os.DirFS(dir), layers, data)
 	if err != nil {
 		return AnswersFile{}, fmt.Errorf("plan files: %w", err)
 	}
-	if err := os.MkdirAll(req.Dir, modeDir); err != nil {
+	if err := os.MkdirAll(dir, modeDir); err != nil {
 		return AnswersFile{}, fmt.Errorf("create target: %w", err)
 	}
-	if err := render.Apply(req.Dir, writes); err != nil {
+	if err := render.Apply(dir, writes); err != nil {
 		return AnswersFile{}, err
 	}
 
 	skills := dedupSkills(layers)
 	if len(skills) > 0 {
 		argv := []string{"npx", "skills", "add", LibrarySource, "-y"}
-		for _, name := range skills {
-			argv = append(argv, "--skill", name)
+		for _, sk := range skills {
+			argv = append(argv, "--skill", sk)
 		}
-		if err := s.Runner.Run(ctx, req.Dir, argv...); err != nil {
+		if err := s.Runner.Run(ctx, dir, argv...); err != nil {
 			return AnswersFile{}, fmt.Errorf("install skills: %w", err)
 		}
 	}
@@ -125,18 +174,24 @@ func (s *Scaffolder) New(ctx context.Context, req Request) (AnswersFile, error) 
 			if len(argv) == 0 {
 				continue
 			}
-			if err := s.Runner.Run(ctx, req.Dir, argv...); err != nil {
+			if err := s.Runner.Run(ctx, dir, argv...); err != nil {
 				return AnswersFile{}, fmt.Errorf("layer %s: run %q: %w", l.Path, post, err)
 			}
 		}
 	}
 
-	af := AnswersFile{Catalog: s.Catalog.Ref, Layers: names, Answers: answers, Skills: skills}
+	allSkills := slices.Clone(prior.Skills)
+	for _, sk := range skills {
+		if !slices.Contains(allSkills, sk) {
+			allSkills = append(allSkills, sk)
+		}
+	}
+	af := AnswersFile{Catalog: s.Catalog.Ref, Layers: names, Answers: answers, Skills: allSkills}
 	out, err := yaml.Marshal(af)
 	if err != nil {
 		return AnswersFile{}, fmt.Errorf("encode %s: %w", AnswersFileName, err)
 	}
-	if err := os.WriteFile(filepath.Join(req.Dir, AnswersFileName), out, modeAnswer); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, AnswersFileName), out, modeAnswer); err != nil {
 		return AnswersFile{}, fmt.Errorf("write %s: %w", AnswersFileName, err)
 	}
 	return af, nil
@@ -169,8 +224,11 @@ func dedupSkills(layers []catalog.Layer) []string {
 	return out
 }
 
-func answer(layers []catalog.Layer, req Request, names []string) (map[string]any, error) {
-	answers := map[string]any{}
+func answer(layers []catalog.Layer, name string, set map[string]string, prior map[string]any, names []string) (map[string]any, error) {
+	answers := maps.Clone(prior)
+	if answers == nil {
+		answers = map[string]any{}
+	}
 	known := map[string]bool{}
 	for _, l := range layers {
 		for _, q := range l.Questions {
@@ -178,13 +236,13 @@ func answer(layers []catalog.Layer, req Request, names []string) (map[string]any
 			if _, done := answers[q.Name]; done {
 				continue
 			}
-			raw, ok := req.Answers[q.Name]
+			raw, ok := set[q.Name]
 			if !ok {
 				if q.Default == "" {
 					return nil, MissingAnswerError{Layer: l.Path, Question: q.Name}
 				}
 				var err error
-				raw, err = renderDefault(q, render.Data{Name: req.Name, Answers: answers, Layers: names})
+				raw, err = renderDefault(q, render.Data{Name: name, Answers: answers, Layers: names})
 				if err != nil {
 					return nil, fmt.Errorf("layer %s: %w", l.Path, err)
 				}
@@ -196,7 +254,7 @@ func answer(layers []catalog.Layer, req Request, names []string) (map[string]any
 			answers[q.Name] = v
 		}
 	}
-	for _, k := range slices.Sorted(maps.Keys(req.Answers)) {
+	for _, k := range slices.Sorted(maps.Keys(set)) {
 		if !known[k] {
 			return nil, fmt.Errorf("unknown answer %q: no selected layer asks it", k)
 		}

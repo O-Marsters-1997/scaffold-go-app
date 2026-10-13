@@ -1,0 +1,32 @@
+exec scaff --catalog cat new demo --preset api
+cd demo
+exec scaff --catalog ../cat add infra/postgres --set dbname=app
+stdout 'added infra/postgres'
+cmp db.sql ../want/db.sql
+grep '^db:$' Justfile
+grep '^    - infra/postgres$' .scaffold.yaml
+grep 'dbname: app' .scaffold.yaml
+grep '^    - postgres-best-practices$' .scaffold.yaml
+grep '^npx skills add O-Marsters-1997/my-claude-code -y --skill tdd --skill postgres-best-practices$' ../runner.log
+
+-- want/db.sql --
+-- app for demo-team
+-- cat/presets.yaml --
+api:
+  description: API
+  layers: [base]
+-- cat/layers/base/layer.yaml --
+skills: [tdd]
+questions:
+  - {name: owner, kind: string, default: "[[ .Name ]]-team"}
+-- cat/layers/base/files/Justfile --
+default:
+-- cat/layers/infra/postgres/layer.yaml --
+requires: [base]
+skills: [tdd, postgres-best-practices]
+questions:
+  - {name: dbname, kind: string}
+-- cat/layers/infra/postgres/files/db.sql.tmpl --
+-- [[ .Answers.dbname ]] for [[ .Answers.owner ]]
+-- cat/layers/infra/postgres/files/Justfile.append --
+db:
