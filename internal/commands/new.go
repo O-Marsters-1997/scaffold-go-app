@@ -19,7 +19,8 @@ func newCommand(embeddedRef string) *cli.Command {
 		Usage:     "scaffold a new project from a preset",
 		ArgsUsage: "<name>",
 		Flags: []cli.Flag{
-			&cli.StringFlag{Name: "preset", Usage: "preset to apply", Required: true},
+			&cli.StringFlag{Name: "preset", Usage: "preset to apply"},
+			&cli.StringSliceFlag{Name: "layer", Usage: "add a layer, repeatable"},
 			&cli.StringSliceFlag{Name: "set", Usage: "answer a question as `KEY=VALUE`"},
 		},
 		Action: func(ctx context.Context, cmd *cli.Command) error {
@@ -39,15 +40,15 @@ func newCommand(embeddedRef string) *cli.Command {
 			if err != nil {
 				return err
 			}
-			preset, ok := c.Presets[cmd.String("preset")]
-			if !ok {
-				return fmt.Errorf("%w: %s", catalog.ErrUnknownPreset, cmd.String("preset"))
+			layers, err := selectLayers(c, cmd.String("preset"), cmd.StringSlice("layer"))
+			if err != nil {
+				return err
 			}
 			s := scaffold.Scaffolder{Catalog: c, Runner: runner}
 			_, err = s.New(ctx, scaffold.Request{
 				Dir:     name,
 				Name:    filepath.Base(abs),
-				Layers:  preset.Layers,
+				Layers:  layers,
 				Answers: answers,
 			})
 			if err != nil {
@@ -57,6 +58,24 @@ func newCommand(embeddedRef string) *cli.Command {
 			return nil
 		},
 	}
+}
+
+var errNoLayers = errors.New("new needs --preset or at least one --layer")
+
+func selectLayers(c *catalog.Catalog, presetName string, extra []string) ([]string, error) {
+	var layers []string
+	if presetName != "" {
+		preset, ok := c.Presets[presetName]
+		if !ok {
+			return nil, fmt.Errorf("%w: %s", catalog.ErrUnknownPreset, presetName)
+		}
+		layers = append(layers, preset.Layers...)
+	}
+	layers = append(layers, extra...)
+	if len(layers) == 0 {
+		return nil, errNoLayers
+	}
+	return layers, nil
 }
 
 func parseSets(sets []string) (map[string]string, error) {
