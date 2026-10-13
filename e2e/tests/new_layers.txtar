@@ -8,6 +8,18 @@ grep '^    - go/postgres$' demo/.scaffold.yaml
 grep 'bin: demod' demo/.scaffold.yaml
 ! grep 'unused' demo/.scaffold.yaml
 
+exec scaff --catalog cat new demo2 --preset svc --layer go/postgres --set bin=demod
+grep '^    - go/service$' demo2/.scaffold.yaml
+grep '^    - go/postgres$' demo2/.scaffold.yaml
+
+! exec scaff --catalog cat new demo3 --layer nope
+stderr 'unknown layer'
+! exists demo3
+
+-- cat/presets.yaml --
+svc:
+  description: Go service
+  layers: [go/service]
 -- cat/layers/base/layer.yaml --
 skills: []
 -- cat/layers/base/files/README.md --

@@ -16,7 +16,7 @@ import (
 func newCommand(embeddedRef string) *cli.Command {
 	return &cli.Command{
 		Name:      "new",
-		Usage:     "scaffold a new project from a preset",
+		Usage:     "scaffold a new project from a preset and/or layers",
 		ArgsUsage: "<name>",
 		Flags: []cli.Flag{
 			&cli.StringFlag{Name: "preset", Usage: "preset to apply"},
