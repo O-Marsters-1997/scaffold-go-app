@@ -14,4 +14,4 @@ sqlc:
     {{sqlc}} generate
 
 sqlc-check: sqlc
-    git diff --exit-code internal/db
+    test -z "$(git status --porcelain internal/db)"

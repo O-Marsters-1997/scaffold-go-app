@@ -33,4 +33,4 @@ jobs:
       - name: sqlc drift
         run: |
           go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.30.0 generate
-          git diff --exit-code internal/db
+          test -z "$(git status --porcelain internal/db)"
