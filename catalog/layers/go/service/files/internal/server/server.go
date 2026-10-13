@@ -11,15 +11,13 @@ import (
 
 const shutdownTimeout = 10 * time.Second
 
-// Routes returns the service's HTTP handler. Register new handlers here.
 func Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", health)
 	return mux
 }
 
-// Run serves handler on addr until ctx is cancelled, then drains in-flight requests.
-func Run(ctx context.Context, addr string, handler http.Handler) error {
+func Run(ctx context.Context, logger *slog.Logger, addr string, handler http.Handler) error {
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           handler,
@@ -28,7 +26,7 @@ func Run(ctx context.Context, addr string, handler http.Handler) error {
 
 	errc := make(chan error, 1)
 	go func() {
-		slog.Info("listening", "addr", addr)
+		logger.Info("listening", "addr", addr)
 		errc <- srv.ListenAndServe()
 	}()
 
@@ -41,7 +39,7 @@ func Run(ctx context.Context, addr string, handler http.Handler) error {
 	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		return fmt.Errorf("shutdown: %w", err)
+		return errors.Join(fmt.Errorf("shutdown: %w", err), srv.Close())
 	}
 	if err := <-errc; !errors.Is(err, http.ErrServerClosed) {
 		return fmt.Errorf("listen: %w", err)
@@ -51,5 +49,5 @@ func Run(ctx context.Context, addr string, handler http.Handler) error {
 
 func health(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	_, _ = w.Write([]byte("ok\n"))
+	fmt.Fprintln(w, "ok")
 }
