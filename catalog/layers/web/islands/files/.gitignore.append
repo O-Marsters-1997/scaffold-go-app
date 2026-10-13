@@ -1,0 +1,4 @@
+node_modules/
+internal/web/assets/dist/*
+!internal/web/assets/dist/.gitkeep
+!.claude/skills/solid-islands/

@@ -1,0 +1,3 @@
+requires: [go/service]
+skills: [frontend-best-practices, htmx-go-templates]
+post: [bun install]
