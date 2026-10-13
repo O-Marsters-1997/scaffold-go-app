@@ -74,6 +74,24 @@ func TestLoadLayerFiles(t *testing.T) {
 	}
 }
 
+func TestLoadFilesNamedNamespace(t *testing.T) {
+	fsys := fstest.MapFS{
+		"layers/files/x/layer.yaml":  file(""),
+		"layers/go/layer.yaml":       file(""),
+		"layers/go/files/layer.yaml": file("not a layer"),
+	}
+	c, err := catalog.Load(fsys, "r")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := c.Layers["files/x"]; !ok {
+		t.Errorf("Layers = %v, want files/x present", c.Layers)
+	}
+	if _, ok := c.Layers["go/files"]; ok {
+		t.Errorf("Layers = %v, want go/files absent", c.Layers)
+	}
+}
+
 func TestLoadErrors(t *testing.T) {
 	tests := []struct {
 		name string
@@ -87,6 +105,19 @@ func TestLoadErrors(t *testing.T) {
 				"presets.yaml":           file("cli:\n  layers: [nope]\n"),
 			},
 			want: catalog.ErrUnknownLayer,
+		},
+		{
+			name: "layer requires unknown layer",
+			fsys: fstest.MapFS{"layers/go/layer.yaml": file("requires: [base]\n")},
+			want: catalog.ErrUnknownLayer,
+		},
+		{
+			name: "requires cycle",
+			fsys: fstest.MapFS{
+				"layers/a/layer.yaml": file("requires: [b]\n"),
+				"layers/b/layer.yaml": file("requires: [a]\n"),
+			},
+			want: catalog.ErrRequiresCycle,
 		},
 	}
 	for _, tt := range tests {
@@ -167,27 +198,6 @@ func TestResolveErrors(t *testing.T) {
 			input: []string{"nope"},
 			want:  catalog.ErrUnknownLayer,
 		},
-		{
-			name:  "unknown required",
-			fsys:  fstest.MapFS{"layers/go/layer.yaml": file("requires: [base]\n")},
-			input: []string{"go"},
-			want:  catalog.ErrUnknownLayer,
-		},
-		{
-			name: "cycle",
-			fsys: fstest.MapFS{
-				"layers/a/layer.yaml": file("requires: [b]\n"),
-				"layers/b/layer.yaml": file("requires: [a]\n"),
-			},
-			input: []string{"a"},
-			want:  catalog.ErrRequiresCycle,
-		},
-		{
-			name:  "self cycle",
-			fsys:  fstest.MapFS{"layers/a/layer.yaml": file("requires: [a]\n")},
-			input: []string{"a"},
-			want:  catalog.ErrRequiresCycle,
-		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -197,6 +207,24 @@ func TestResolveErrors(t *testing.T) {
 			}
 			if _, err := c.Resolve(tt.input); !errors.Is(err, tt.want) {
 				t.Errorf("Resolve(%v) error = %v, want %v", tt.input, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestResolveCycle(t *testing.T) {
+	tests := map[string]map[string]catalog.Layer{
+		"two layers": {
+			"a": {Path: "a", Requires: []string{"b"}},
+			"b": {Path: "b", Requires: []string{"a"}},
+		},
+		"self": {"a": {Path: "a", Requires: []string{"a"}}},
+	}
+	for name, layers := range tests {
+		t.Run(name, func(t *testing.T) {
+			c := &catalog.Catalog{Layers: layers}
+			if _, err := c.Resolve([]string{"a"}); !errors.Is(err, catalog.ErrRequiresCycle) {
+				t.Errorf("Resolve(a) error = %v, want %v", err, catalog.ErrRequiresCycle)
 			}
 		})
 	}

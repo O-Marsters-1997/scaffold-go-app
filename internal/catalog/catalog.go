@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -88,6 +89,11 @@ func Load(fsys fs.FS, ref string) (*Catalog, error) {
 	if err := c.loadPresets(fsys); err != nil {
 		return nil, err
 	}
+	for _, name := range slices.Sorted(maps.Keys(c.Layers)) {
+		if _, err := c.Resolve([]string{name}); err != nil {
+			return nil, fmt.Errorf("layer %s: %w", name, err)
+		}
+	}
 	return c, nil
 }
 
@@ -100,9 +106,11 @@ func (c *Catalog) loadLayers(fsys fs.FS) error {
 			return err
 		}
 		if d.IsDir() && d.Name() == layerFilesAt {
-			return fs.SkipDir
+			if _, err := fs.Stat(fsys, path.Join(path.Dir(p), layerFile)); err == nil {
+				return fs.SkipDir
+			}
 		}
-		if d.IsDir() || d.Name() != layerFile {
+		if d.IsDir() || d.Name() != layerFile || path.Dir(p) == layersDir {
 			return nil
 		}
 		layer, err := loadLayer(fsys, p, path.Dir(p))
@@ -148,6 +156,9 @@ func loadLayer(fsys fs.FS, manifestPath, dir string) (Layer, error) {
 }
 
 func (q Question) validate() error {
+	if q.Name == "" {
+		return errors.New("question has no name")
+	}
 	switch q.Kind {
 	case KindString, KindBool:
 		return nil
