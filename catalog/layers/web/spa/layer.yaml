@@ -1,0 +1,3 @@
+requires: [go/service]
+skills: [frontend-best-practices, tailwind-shadcn]
+post: [bun install]

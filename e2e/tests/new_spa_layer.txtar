@@ -1,0 +1,13 @@
+exec scaff new demo --layer web/spa --set bin=demod
+stdout 'created demo'
+exists demo/cmd/demod/main.go
+exists demo/internal/server/spa.go
+exists demo/web/package.json
+exists demo/web/dist/.gitkeep
+exists demo/DESIGN.md
+exists demo/PRODUCT.md
+grep '"packageManager": "bun@' demo/package.json
+grep 'web-ci' demo/just/web.just
+grep 'web-spa.md' demo/AGENTS.md
+grep '^web/dist/\*$' demo/.gitignore
+agent-check demo
