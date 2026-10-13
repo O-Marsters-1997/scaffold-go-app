@@ -1,0 +1,1 @@
+- Migrations, sqlc and the real-DB test helper: [docs/agents/go-postgres.md](docs/agents/go-postgres.md)
