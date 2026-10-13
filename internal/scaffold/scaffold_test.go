@@ -97,7 +97,7 @@ func TestNew(t *testing.T) {
 	}
 
 	wantArgv := [][]string{
-		{"npx", "skills", "add", scaffold.LibrarySource, "-y", "--skill", "tdd", "--skill", "commit", "--skill", "go-idiomatic"},
+		{"npx", "skills", "add", scaffold.LibrarySource, "-y", "-a", "claude-code", "--skill", "tdd", "--skill", "commit", "--skill", "go-idiomatic"},
 		{"git", "init"},
 		{"go", "mod", "tidy"},
 	}

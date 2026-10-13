@@ -70,7 +70,7 @@ func TestAdd(t *testing.T) {
 	}
 
 	wantArgv := [][]string{
-		{"npx", "skills", "add", scaffold.LibrarySource, "-y", "--skill", "postgres-best-practices"},
+		{"npx", "skills", "add", scaffold.LibrarySource, "-y", "-a", "claude-code", "--skill", "postgres-best-practices"},
 		{"make", "db"},
 	}
 	if diff := cmp.Diff(wantArgv, r.argvs()); diff != "" {

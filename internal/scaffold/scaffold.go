@@ -180,7 +180,7 @@ func (s *Scaffolder) apply(ctx context.Context, dir, name string, layers []catal
 		return slices.Contains(prior.Skills, sk)
 	})
 	if len(skills) > 0 {
-		argv := []string{"npx", "skills", "add", LibrarySource, "-y"}
+		argv := []string{"npx", "skills", "add", LibrarySource, "-y", "-a", "claude-code"}
 		for _, sk := range skills {
 			argv = append(argv, "--skill", sk)
 		}
