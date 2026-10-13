@@ -1,0 +1,2 @@
+requires: [go, infra/postgres]
+skills: [postgres-best-practices]

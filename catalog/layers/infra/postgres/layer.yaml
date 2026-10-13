@@ -1,0 +1,3 @@
+requires: [base]
+questions:
+  - {name: db_name, prompt: Database name, kind: string, default: "[[ .Name ]]"}
