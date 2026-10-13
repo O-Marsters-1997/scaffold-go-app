@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "skills": {
+    "frontend-best-practices": {
+      "source": "O-Marsters-1997/my-claude-code",
+      "sourceType": "github",
+      "skillPath": "skills/code/frontend-best-practices/SKILL.md",
+      "computedHash": "7071019b1060f71ca7ecb96f45dc215de9ef13d73dc37212a6513e3beff10922"
+    },
+    "go-idiomatic": {
+      "source": "O-Marsters-1997/my-claude-code",
+      "sourceType": "github",
+      "skillPath": "skills/code/go-idiomatic/SKILL.md",
+      "computedHash": "28106132a1a646899431b6349a44382c4d53cde5c78dea8947cf50064f4b4d6c"
+    },
+    "go-testing": {
+      "source": "O-Marsters-1997/my-claude-code",
+      "sourceType": "github",
+      "skillPath": "skills/code/go-testing/SKILL.md",
+      "computedHash": "7686208c623095bf79a92afac59601891c9205cbe8111229c6b2b165139417c9"
+    },
+    "goquery-parsing": {
+      "source": "O-Marsters-1997/my-claude-code",
+      "sourceType": "github",
+      "skillPath": "skills/code/goquery-parsing/SKILL.md",
+      "computedHash": "8501b532e55a47eed8a525585dca8952b9a0dbef9cd7f3e437d8a8502cee9d04"
+    },
+    "htmx-go-templates": {
+      "source": "O-Marsters-1997/my-claude-code",
+      "sourceType": "github",
+      "skillPath": "skills/code/htmx-go-templates/SKILL.md",
+      "computedHash": "bbe523c4a247fd91881d0bc4fe9cfe6f29bdc4d8c631915ab48acff1539293a8"
+    }
+  }
+}
