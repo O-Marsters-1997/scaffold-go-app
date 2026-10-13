@@ -82,6 +82,12 @@ func TestPlan(t *testing.T) {
 			want:   []render.Write{{Path: "scripts/run.sh", Op: render.OpCreate, Layer: "base", Mode: 0o755, Content: []byte("#!/bin/sh\necho hi")}},
 		},
 		{
+			name:   "layer without a files directory plans nothing",
+			target: fstest.MapFS{},
+			layers: []catalog.Layer{{Path: "empty", Files: os.DirFS(filepath.Join(t.TempDir(), "missing"))}},
+			want:   nil,
+		},
+		{
 			name:   "layers plan in order, append after create",
 			target: fstest.MapFS{},
 			layers: []catalog.Layer{

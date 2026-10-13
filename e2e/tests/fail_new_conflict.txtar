@@ -1,0 +1,17 @@
+! exec scaff --catalog cat new demo --preset api
+stderr 'already written by layer base'
+! exists demo
+! exists runner.log
+
+-- cat/presets.yaml --
+api:
+  description: API
+  layers: [rust]
+-- cat/layers/base/layer.yaml --
+skills: [tdd]
+-- cat/layers/base/files/Justfile --
+a
+-- cat/layers/rust/layer.yaml --
+requires: [base]
+-- cat/layers/rust/files/Justfile --
+b
