@@ -3,6 +3,7 @@ import solid from "vite-plugin-solid";
 
 export default defineConfig({
   plugins: [solid()],
+  define: { "process.env.NODE_ENV": JSON.stringify("production") },
   build: {
     outDir: "internal/web/assets/dist",
     emptyOutDir: false,
