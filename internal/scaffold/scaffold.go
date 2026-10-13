@@ -158,7 +158,9 @@ func (s *Scaffolder) apply(ctx context.Context, dir, name string, layers []catal
 		return AnswersFile{}, err
 	}
 
-	skills := dedupSkills(layers)
+	skills := slices.DeleteFunc(dedupSkills(layers), func(sk string) bool {
+		return slices.Contains(prior.Skills, sk)
+	})
 	if len(skills) > 0 {
 		argv := []string{"npx", "skills", "add", LibrarySource, "-y"}
 		for _, sk := range skills {
@@ -228,6 +230,11 @@ func answer(layers []catalog.Layer, name string, set map[string]string, prior ma
 	answers := maps.Clone(prior)
 	if answers == nil {
 		answers = map[string]any{}
+	}
+	for _, k := range slices.Sorted(maps.Keys(set)) {
+		if _, done := prior[k]; done {
+			return nil, fmt.Errorf("answer %q is already recorded in %s", k, AnswersFileName)
+		}
 	}
 	known := map[string]bool{}
 	for _, l := range layers {

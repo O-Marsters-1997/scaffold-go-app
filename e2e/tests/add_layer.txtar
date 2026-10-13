@@ -7,7 +7,7 @@ grep '^db:$' Justfile
 grep '^    - infra/postgres$' .scaffold.yaml
 grep 'dbname: app' .scaffold.yaml
 grep '^    - postgres-best-practices$' .scaffold.yaml
-grep '^npx skills add O-Marsters-1997/my-claude-code -y --skill tdd --skill postgres-best-practices$' ../runner.log
+grep '^npx skills add O-Marsters-1997/my-claude-code -y --skill postgres-best-practices$' ../runner.log
 
 -- want/db.sql --
 -- app for demo-team

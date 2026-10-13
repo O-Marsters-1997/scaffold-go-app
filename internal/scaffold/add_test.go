@@ -70,7 +70,7 @@ func TestAdd(t *testing.T) {
 	}
 
 	wantArgv := [][]string{
-		{"npx", "skills", "add", scaffold.LibrarySource, "-y", "--skill", "tdd", "--skill", "postgres-best-practices"},
+		{"npx", "skills", "add", scaffold.LibrarySource, "-y", "--skill", "postgres-best-practices"},
 		{"make", "db"},
 	}
 	if diff := cmp.Diff(wantArgv, r.argvs()); diff != "" {
@@ -135,6 +135,14 @@ func TestAddErrors(t *testing.T) {
 		}
 		if diff := cmp.Diff([]string{"base"}, af.Layers); diff != "" {
 			t.Errorf("layers (-want +got):\n%s", diff)
+		}
+	})
+
+	t.Run("rejects overriding a recorded answer", func(t *testing.T) {
+		dir, s := scaffoldBase(t)
+		_, err := s.Add(context.Background(), dir, "infra/postgres", map[string]string{"dbname": "app", "owner": "you"})
+		if err == nil {
+			t.Fatal("Add succeeded, want error for recorded answer owner")
 		}
 	})
 
