@@ -1,0 +1,59 @@
+name: preset-service-fullstack
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  preset:
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [service, fullstack]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.11
+      - uses: extractions/setup-just@v2
+      - run: go build -o "$RUNNER_TEMP/bin/scaff" ./cmd/scaff
+      - name: Generate the ${{ matrix.preset }} preset
+        working-directory: ${{ runner.temp }}
+        run: |
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+          scaff new demo --preset ${{ matrix.preset }}
+      - name: Run the generated repo's just ci
+        working-directory: ${{ runner.temp }}/demo
+        run: |
+          git config user.name ci
+          git config user.email ci@example.com
+          git add -A
+          git commit -qm "generated"
+          just ci
+          just web-ci
+          just sqlc-check migrate-up
+          just build test test-e2e

@@ -1,0 +1,10 @@
+.agents/
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+!.claude/skills/
+!.claude/skills/new-handler/
+node_modules/
+internal/web/assets/dist/*
+!internal/web/assets/dist/.gitkeep
+!.claude/skills/solid-islands/
