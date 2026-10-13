@@ -22,7 +22,7 @@ func file(content string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(
 
 var data = render.Data{
 	Name:    "demo",
-	Answers: map[string]any{"db": "postgres"},
+	Answers: map[string]any{"db": "postgres", "empty": "", "up": "../.."},
 	Layers:  []string{"base", "go"},
 }
 
@@ -136,6 +136,15 @@ func TestPlanConflict(t *testing.T) {
 			want: render.ConflictError{Path: "justfile", Layer: "go", Owner: "base"},
 		},
 		{
+			name:   "create after an earlier layer appends",
+			target: fstest.MapFS{},
+			layers: []catalog.Layer{
+				layer("base", fstest.MapFS{"AGENTS.md.append": file("a")}),
+				layer("go", fstest.MapFS{"AGENTS.md": file("b")}),
+			},
+			want: render.ConflictError{Path: "AGENTS.md", Layer: "go", Owner: "base"},
+		},
+		{
 			name:   "rendered paths collide across layers",
 			target: fstest.MapFS{},
 			layers: []catalog.Layer{
@@ -166,6 +175,8 @@ func TestPlanTemplateError(t *testing.T) {
 	}{
 		{"bad content syntax", fstest.MapFS{"a.tmpl": file("[[ .Name")}},
 		{"missing key", fstest.MapFS{"a.tmpl": file("[[ .Answers.nope ]]")}},
+		{"path escapes target", fstest.MapFS{"[[ .Answers.up ]]/x.append": file("x")}},
+		{"path renders empty", fstest.MapFS{"[[ .Answers.empty ]].append": file("x")}},
 		{"bad path template", fstest.MapFS{"[[ .Nope ]]/a": file("x")}},
 	}
 	for _, tt := range tests {

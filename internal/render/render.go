@@ -67,6 +67,7 @@ func (e ConflictError) Error() string {
 func Plan(target fs.FS, layers []catalog.Layer, data Data) ([]Write, error) {
 	var writes []Write
 	owners := map[string]string{}
+	appenders := map[string]string{}
 
 	for _, l := range layers {
 		err := fs.WalkDir(l.Files, ".", func(p string, d fs.DirEntry, err error) error {
@@ -77,7 +78,15 @@ func Plan(target fs.FS, layers []catalog.Layer, data Data) ([]Write, error) {
 			if err != nil {
 				return fmt.Errorf("layer %s: %s: %w", l.Path, p, err)
 			}
+			if w.Op == OpAppend {
+				if _, ok := owners[w.Path]; !ok {
+					appenders[w.Path] = l.Path
+				}
+			}
 			if w.Op == OpCreate {
+				if owner, ok := appenders[w.Path]; ok {
+					return ConflictError{Path: w.Path, Layer: l.Path, Owner: owner}
+				}
 				if owner, ok := owners[w.Path]; ok {
 					return ConflictError{Path: w.Path, Layer: l.Path, Owner: owner}
 				}
@@ -125,7 +134,11 @@ func planFile(l catalog.Layer, src string, data Data) (Write, error) {
 	if bytes.HasPrefix(content, []byte("#!")) {
 		mode = modeExec
 	}
-	return Write{Path: path.Clean(string(rendered)), Op: op, Layer: l.Path, Mode: mode, Content: content}, nil
+	rel := path.Clean(string(rendered))
+	if rel == "." || !fs.ValidPath(rel) {
+		return Write{}, fmt.Errorf("rendered path %q escapes the target", rendered)
+	}
+	return Write{Path: rel, Op: op, Layer: l.Path, Mode: mode, Content: content}, nil
 }
 
 func execute(name, text string, data Data) ([]byte, error) {
