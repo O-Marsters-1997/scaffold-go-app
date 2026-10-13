@@ -1,0 +1,5 @@
+requires: [base]
+questions:
+  - {name: module, prompt: Go module path, kind: string, default: "github.com/O-Marsters-1997/[[ .Name ]]"}
+skills: [go-idiomatic, go-testing]
+post: [go mod tidy]

@@ -1,0 +1,30 @@
+exec scaff --catalog cat new demo --preset api --set bin=demod
+stdout 'created demo'
+cmp demo/README.md want/README.md
+grep '^    owner: demo-team$' demo/.scaffold.yaml
+grep 'bin: demod' demo/.scaffold.yaml
+grep 'catalog: local' demo/.scaffold.yaml
+grep '^    - rust$' demo/.scaffold.yaml
+grep '^npx skills add O-Marsters-1997/my-claude-code -y -a claude-code --skill tdd --skill rust-idioms$' runner.log
+grep '^git init$' runner.log
+grep '^cargo fetch$' runner.log
+
+-- want/README.md --
+demo by demo-team (demod)
+-- cat/presets.yaml --
+api:
+  description: Rust API
+  layers: [rust]
+-- cat/layers/base/layer.yaml --
+skills: [tdd]
+post: [git init]
+questions:
+  - {name: owner, kind: string, default: "[[ .Name ]]-team"}
+-- cat/layers/base/files/README.md.tmpl --
+[[ .Name ]] by [[ .Answers.owner ]] ([[ .Answers.bin ]])
+-- cat/layers/rust/layer.yaml --
+requires: [base]
+skills: [tdd, rust-idioms]
+post: [cargo fetch]
+questions:
+  - {name: bin, kind: string}

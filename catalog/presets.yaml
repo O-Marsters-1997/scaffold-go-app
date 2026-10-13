@@ -1,0 +1,9 @@
+cli:
+  description: Go CLI with goreleaser and Homebrew release
+  layers: [base, go, go/cli]
+service:
+  description: Go service with Postgres and Go-template pages with Solid islands
+  layers: [base, go, go/service, go/postgres, web/islands]
+fullstack:
+  description: Go service with Postgres and a React SPA
+  layers: [base, go, go/service, go/postgres, web/spa]

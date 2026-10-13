@@ -192,12 +192,12 @@ languages come later, as catalog additions.
 
 ## Open questions
 
-**How does each layer contribute agent docs?** One option is an `AGENTS.md.append` per layer, which
-produces one long file. The other is a `docs/agents/<layer>.md` per layer, linked from a base
-`AGENTS.md`. Undecided.
+**How does each layer contribute agent docs?** Resolved: each layer ships
+`docs/agents/<layer>.md` and appends one index line to `AGENTS.md`, which `base` writes. The files
+stay small, and the order of appends barely matters.
 
-**Does `.treepad.toml` stay base-only?** It could stay a `base` file with a generic include list, or
-layers could contribute to it. Undecided.
+**Does `.treepad.toml` stay base-only?** Resolved: yes. Only `base` writes it, with a generic sync
+list (`.env*`, `.claude/settings.local.json`, `.agents/`), and no layer touches it.
 
 **Where does the catalog live?** Resolved: in this repo under `catalog/`, embedded at build time.
 `--catalog <dir>` remains the seam for moving it to its own repo later.

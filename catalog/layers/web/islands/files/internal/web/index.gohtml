@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  <link rel="stylesheet" href="/assets/dist/app.css">
+</head>
+<body>
+  <main class="mx-auto max-w-xl p-8">
+    <h1 class="mb-4 text-2xl font-semibold">{{.Title}}</h1>
+    <x-counter start="{{.Start}}">Count: {{.Start}}</x-counter>
+  </main>
+  <script type="module" src="/assets/dist/counter.js"></script>
+</body>
+</html>

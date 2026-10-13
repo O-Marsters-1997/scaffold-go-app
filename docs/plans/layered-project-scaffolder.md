@@ -2,7 +2,7 @@
 
 > Source: docs/prds/layered-project-scaffolder.md
 > Label: project:layered-project-scaffolder
-> Feature branch: feature/layered-project-scaffolder
+> Feature branch: feat/layered-project-scaffolder
 
 `scaff` is a urfave/cli v3 binary that applies layers from an embedded catalog onto a directory.
 `internal/catalog` loads and resolves layers, `internal/render` turns them into writes, and
@@ -216,6 +216,29 @@ var ErrTargetNotEmpty = errors.New("target directory is not empty")
 func (s *Scaffolder) New(ctx context.Context, req Request) (AnswersFile, error)
 ```
 
+```go
+// internal/commands/register.go
+func RegisterRunner(r scaffold.Runner)
+```
+
+```go
+// e2e/runner/runner.go  (//go:build e2e)
+type Recorder struct {
+	Log string
+}
+
+var _ scaffold.Runner = Recorder{}
+```
+
+```text
+// e2e/  (//go:build e2e), the same harness as treepad's e2e/
+e2e/testscript_test.go    TestMain builds scaff -tags=e2e onto PATH, HOME=$WORK, runs e2e/tests/*.txtar
+e2e/register/register.go  RegisterRunner(runner.Recorder{...}); imported by cmd/scaff/register_e2e.go
+testscript commands:
+  agent-check <dir>                          the agent setup check
+  tree-golden <dir> testdata/golden/<preset> compare a generated tree; -update rewrites it
+```
+
 ## Phase 2: Services and full stacks
 
 Journeys: J2, J3
@@ -308,6 +331,21 @@ type Scaffolder struct {
 var ErrNoLayers = errors.New("no preset or layers given")
 ```
 
+```go
+// internal/commands/register.go
+func RegisterRunner(r scaffold.Runner)
+func RegisterAsker(a scaffold.Asker)
+```
+
+```go
+// e2e/script/asker.go  (//go:build e2e)
+type Asker struct {
+	Script string
+}
+
+var _ scaffold.Asker = Asker{}
+```
+
 ```text
 // internal/commands (urfave/cli v3)
 scaff [--verbose] [--catalog DIR]
@@ -352,9 +390,20 @@ scaff [--verbose] [--catalog DIR]
 - File rules: `.tmpl` is the outer suffix (`AGENTS.md.append.tmpl` renders, then appends). Paths
   render with `[[ ]]` too (`cmd/[[ .Answers.bin ]]/main.go.tmpl`). `embed.FS` drops file modes, so a file
   whose content starts with `#!` is written as 0755.
+- Agent docs: each layer ships `docs/agents/<layer>.md` plus an `AGENTS.md.append` index line.
+  `.treepad.toml` is base-only, with a generic sync list.
 - Only `base` ships `.claude/settings.json`, and conflict detection enforces that. Other layers add
   hooks under `.claude/hooks/<event>.d/`. `render` touches the target only in `Apply`, and `catalog`
   never reads it.
-- Each preset's golden testscript snapshot, its `just ci` run and the agent setup check (lock
-  entries resolve, the gitignore whitelist matches the project skill dirs, `CLAUDE.md` is
-  `@AGENTS.md`) are test code under `testdata/` and `e2e/`. They add no product definitions.
+- Testing has two levels, and every ticket uses both where it has code:
+  - **TDD inside packages.** Each behaviour starts as a failing test (the `tdd` and `go-testing`
+    skills): table tests with go-cmp over `fstest.MapFS` for `catalog` and `render`, and a fake
+    `Runner` for `scaffold`.
+  - **e2e through the binary, as in treepad.** `e2e/tests/*.txtar` drive the built `scaff` with
+    testscript, one script per journey plus `fail_*.txtar` for each error. The `register_e2e.go`
+    build-tag seam swaps in the `Recorder` (no `npx` or network, argv asserted from
+    `runner.log`) and, from phase 3, the scripted `Asker` that replays `$SCAFF_SCRIPT`. `just test`
+    runs the unit level and `just test-e2e` the scripts.
+- Preset goldens use `tree-golden`, and every preset script ends with `agent-check`: lock entries
+  resolve, the gitignore whitelist matches the project skill dirs, and `CLAUDE.md` is `@AGENTS.md`.
+  Only CI's per-preset job uses the real runner, generating each preset and running its `just ci`.

@@ -1,0 +1,8 @@
+build-bin:
+    go build -o [[ .Answers.bin ]] ./cmd/[[ .Answers.bin ]]
+
+run *args:
+    go run ./cmd/[[ .Answers.bin ]] {{args}}
+
+release-check:
+    goreleaser check

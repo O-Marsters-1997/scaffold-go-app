@@ -1,0 +1,14 @@
+mkdir demo
+cp cat/presets.yaml demo/keep
+! exec scaff --catalog cat new demo --preset api
+stderr 'target directory is not empty'
+! exists runner.log
+
+-- cat/presets.yaml --
+api:
+  description: API
+  layers: [base]
+-- cat/layers/base/layer.yaml --
+skills: [tdd]
+-- cat/layers/base/files/README.md --
+hi

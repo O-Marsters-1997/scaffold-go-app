@@ -1,0 +1,24 @@
+exec scaff --catalog cat new demo --preset api
+cd demo
+cp ../mine.txt db.sql
+! exec scaff --catalog ../cat add infra/postgres
+stderr 'db.sql already exists'
+! grep 'infra/postgres' .scaffold.yaml
+! grep 'db:' Justfile
+
+-- mine.txt --
+mine
+-- cat/presets.yaml --
+api:
+  description: API
+  layers: [base]
+-- cat/layers/base/layer.yaml --
+skills: [tdd]
+-- cat/layers/base/files/Justfile --
+default:
+-- cat/layers/infra/postgres/layer.yaml --
+requires: [base]
+-- cat/layers/infra/postgres/files/db.sql --
+create
+-- cat/layers/infra/postgres/files/Justfile.append --
+db:
