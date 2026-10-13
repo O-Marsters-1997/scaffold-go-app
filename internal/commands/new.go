@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/urfave/cli/v3"
 
 	"github.com/O-Marsters-1997/scaffold-go-app/internal/catalog"
+	"github.com/O-Marsters-1997/scaffold-go-app/internal/form"
 	"github.com/O-Marsters-1997/scaffold-go-app/internal/scaffold"
 )
 
@@ -19,7 +21,8 @@ func newCommand(embeddedRef string) *cli.Command {
 		Usage:     "scaffold a new project from a preset",
 		ArgsUsage: "<name>",
 		Flags: []cli.Flag{
-			&cli.StringFlag{Name: "preset", Usage: "preset to apply", Required: true},
+			&cli.StringFlag{Name: "preset", Usage: "preset to apply"},
+			&cli.StringSliceFlag{Name: "layer", Usage: "layer to apply; repeatable"},
 			&cli.StringSliceFlag{Name: "set", Usage: "answer a question as `KEY=VALUE`"},
 		},
 		Action: func(ctx context.Context, cmd *cli.Command) error {
@@ -39,15 +42,23 @@ func newCommand(embeddedRef string) *cli.Command {
 			if err != nil {
 				return err
 			}
-			preset, ok := c.Presets[cmd.String("preset")]
-			if !ok {
-				return fmt.Errorf("%w: %s", catalog.ErrUnknownPreset, cmd.String("preset"))
+			var layers []string
+			if p := cmd.String("preset"); p != "" {
+				preset, ok := c.Presets[p]
+				if !ok {
+					return fmt.Errorf("%w: %s", catalog.ErrUnknownPreset, p)
+				}
+				layers = append(layers, preset.Layers...)
 			}
+			layers = append(layers, cmd.StringSlice("layer")...)
 			s := scaffold.Scaffolder{Catalog: c, Runner: runner}
+			if len(layers) == 0 {
+				s.Asker = formAsker()
+			}
 			_, err = s.New(ctx, scaffold.Request{
 				Dir:     name,
 				Name:    filepath.Base(abs),
-				Layers:  preset.Layers,
+				Layers:  layers,
 				Answers: answers,
 			})
 			if err != nil {
@@ -57,6 +68,21 @@ func newCommand(embeddedRef string) *cli.Command {
 			return nil
 		},
 	}
+}
+
+func formAsker() scaffold.Asker {
+	if asker != nil {
+		return asker
+	}
+	if isTTY(os.Stdin) && isTTY(os.Stdout) {
+		return &form.Form{}
+	}
+	return nil
+}
+
+func isTTY(f *os.File) bool {
+	info, err := f.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
 
 func parseSets(sets []string) (map[string]string, error) {

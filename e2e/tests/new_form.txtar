@@ -1,0 +1,39 @@
+exec scaff --catalog cat new flagged/demo --preset api --set bin=demod --set owner=ops
+env SCAFF_SCRIPT=layers=rust;bin=demod;owner=ops
+exec scaff --catalog cat new guided/demo
+stdout 'created guided/demo'
+cmp guided/demo/README.md flagged/demo/README.md
+cmp guided/demo/.scaffold.yaml flagged/demo/.scaffold.yaml
+cmp guided/demo/.scaffold.yaml want/scaffold.yaml
+
+env SCAFF_SCRIPT=
+! exec scaff --catalog cat new bare
+stderr 'no preset or layers given'
+! exists bare
+
+-- want/scaffold.yaml --
+catalog: local
+layers:
+    - base
+    - rust
+answers:
+    bin: demod
+    owner: ops
+skills:
+    - tdd
+    - rust-idioms
+-- cat/presets.yaml --
+api:
+  description: Rust API
+  layers: [rust]
+-- cat/layers/base/layer.yaml --
+skills: [tdd]
+questions:
+  - {name: owner, kind: string, default: "[[ .Name ]]-team"}
+-- cat/layers/base/files/README.md.tmpl --
+[[ .Name ]] by [[ .Answers.owner ]] ([[ .Answers.bin ]])
+-- cat/layers/rust/layer.yaml --
+requires: [base]
+skills: [tdd, rust-idioms]
+questions:
+  - {name: bin, kind: string}

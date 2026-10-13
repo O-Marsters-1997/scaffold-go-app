@@ -243,3 +243,92 @@ func TestNewRejectsBadAnswers(t *testing.T) {
 		})
 	}
 }
+
+type fakeAsker struct {
+	layers  []string
+	answers map[string]string
+	asked   map[string][]string
+}
+
+func (f *fakeAsker) ChooseLayers(context.Context, *catalog.Catalog) ([]string, error) {
+	return f.layers, nil
+}
+
+func (f *fakeAsker) Ask(_ context.Context, layer string, qs []catalog.Question) (map[string]string, error) {
+	out := map[string]string{}
+	for _, q := range qs {
+		if f.asked == nil {
+			f.asked = map[string][]string{}
+		}
+		f.asked[layer] = append(f.asked[layer], q.Name)
+		if v, ok := f.answers[q.Name]; ok {
+			out[q.Name] = v
+		}
+	}
+	return out, nil
+}
+
+func TestNewWithAsker(t *testing.T) {
+	c := newCatalog(t, baseCatalog)
+	ctx := context.Background()
+
+	flagDir := filepath.Join(t.TempDir(), "demo")
+	flagS := scaffold.Scaffolder{Catalog: c, Runner: &fakeRunner{}}
+	wantAF, err := flagS.New(ctx, scaffold.Request{
+		Dir: flagDir, Name: "demo", Layers: []string{"go"},
+		Answers: map[string]string{"cgo": "true", "db": "postgres"},
+	})
+	if err != nil {
+		t.Fatalf("flag New: %v", err)
+	}
+
+	formDir := filepath.Join(t.TempDir(), "demo")
+	a := &fakeAsker{layers: []string{"go"}, answers: map[string]string{"cgo": "true", "db": "postgres"}}
+	formS := scaffold.Scaffolder{Catalog: c, Runner: &fakeRunner{}, Asker: a}
+	gotAF, err := formS.New(ctx, scaffold.Request{Dir: formDir, Name: "demo"})
+	if err != nil {
+		t.Fatalf("form New: %v", err)
+	}
+	if diff := cmp.Diff(wantAF, gotAF); diff != "" {
+		t.Errorf("answers (-flag +form):\n%s", diff)
+	}
+	for _, f := range []string{"README.md", "main.go", scaffold.AnswersFileName} {
+		want, err := os.ReadFile(filepath.Join(flagDir, f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := os.ReadFile(filepath.Join(formDir, f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(want) != string(got) {
+			t.Errorf("%s differs:\nflag: %q\nform: %q", f, want, got)
+		}
+	}
+}
+
+func TestNewAsksOnlyUnanswered(t *testing.T) {
+	c := newCatalog(t, baseCatalog)
+	a := &fakeAsker{layers: []string{"go"}}
+	s := scaffold.Scaffolder{Catalog: c, Runner: &fakeRunner{}, Asker: a}
+	_, err := s.New(context.Background(), scaffold.Request{
+		Dir: filepath.Join(t.TempDir(), "demo"), Name: "demo",
+		Answers: map[string]string{"cgo": "true"},
+	})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	want := map[string][]string{"base": {"owner"}, "go": {"db"}}
+	if diff := cmp.Diff(want, a.asked); diff != "" {
+		t.Errorf("asked (-want +got):\n%s", diff)
+	}
+}
+
+func TestNewNoLayersWithoutAsker(t *testing.T) {
+	c := newCatalog(t, baseCatalog)
+	s := scaffold.Scaffolder{Catalog: c, Runner: &fakeRunner{}}
+	_, err := s.New(context.Background(), scaffold.Request{Dir: filepath.Join(t.TempDir(), "demo"), Name: "demo"})
+	if !errors.Is(err, scaffold.ErrNoLayers) {
+		t.Fatalf("err = %v, want ErrNoLayers", err)
+	}
+}
