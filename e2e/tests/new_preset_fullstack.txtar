@@ -1,0 +1,4 @@
+exec scaff new demo --preset fullstack
+stdout 'created demo'
+tree-golden demo testdata/golden/fullstack
+agent-check demo

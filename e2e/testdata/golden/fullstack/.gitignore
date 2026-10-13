@@ -1,0 +1,9 @@
+.agents/
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+!.claude/skills/
+!.claude/skills/new-handler/
+node_modules/
+web/dist/*
+!web/dist/.gitkeep

@@ -1,0 +1,18 @@
+catalog: none
+layers:
+    - base
+    - go
+    - go/service
+    - infra/postgres
+    - go/postgres
+    - web/spa
+answers:
+    bin: demo
+    db_name: demo
+    module: github.com/O-Marsters-1997/demo
+skills:
+    - go-idiomatic
+    - go-testing
+    - postgres-best-practices
+    - frontend-best-practices
+    - tailwind-shadcn
