@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/mattn/go-isatty"
 	"github.com/urfave/cli/v3"
 
 	"github.com/O-Marsters-1997/scaffold-go-app/internal/catalog"
@@ -81,8 +82,7 @@ func formAsker() scaffold.Asker {
 }
 
 func isTTY(f *os.File) bool {
-	info, err := f.Stat()
-	return err == nil && info.Mode()&os.ModeCharDevice != 0
+	return isatty.IsTerminal(f.Fd())
 }
 
 func parseSets(sets []string) (map[string]string, error) {

@@ -2,6 +2,7 @@ package form
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -45,7 +46,12 @@ func (f *Form) ChooseLayers(ctx context.Context, c *catalog.Catalog) ([]string, 
 	for _, name := range slices.Sorted(maps.Keys(c.Layers)) {
 		layerOpts = append(layerOpts, huh.NewOption(name, name))
 	}
-	if err := f.run(ctx, huh.NewMultiSelect[string]().Title("Layers").Options(layerOpts...).Value(&picked)); err != nil {
+	if err := f.run(ctx, huh.NewMultiSelect[string]().Title("Layers").Options(layerOpts...).Value(&picked).Validate(func(v []string) error {
+		if len(v) == 0 {
+			return errors.New("pick at least one layer")
+		}
+		return nil
+	})); err != nil {
 		return nil, err
 	}
 	return picked, nil
@@ -67,6 +73,9 @@ func (f *Form) Ask(ctx context.Context, layer string, qs []catalog.Question) (ma
 			fields[i] = huh.NewConfirm().Title(title).Value(&bools[i])
 		case catalog.KindChoice:
 			values[i] = q.Default
+			if values[i] == "" {
+				values[i] = q.Choices[0]
+			}
 			opts := make([]huh.Option[string], len(q.Choices))
 			for j, c := range q.Choices {
 				opts[j] = huh.NewOption(c, c)

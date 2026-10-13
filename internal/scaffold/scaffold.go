@@ -247,7 +247,7 @@ func (s *Scaffolder) askLayer(ctx context.Context, l catalog.Layer, given map[st
 		if q.Default != "" {
 			def, err := renderDefault(q, data)
 			if err != nil {
-				return nil, fmt.Errorf("layer %s: %w", l.Path, err)
+				def = ""
 			}
 			q.Default = def
 		}
@@ -260,7 +260,13 @@ func (s *Scaffolder) askLayer(ctx context.Context, l catalog.Layer, given map[st
 	if err != nil {
 		return nil, fmt.Errorf("layer %s: ask questions: %w", l.Path, err)
 	}
-	return asked, nil
+	out := map[string]string{}
+	for _, q := range qs {
+		if v := asked[q.Name]; v != "" {
+			out[q.Name] = v
+		}
+	}
+	return out, nil
 }
 
 func renderDefault(q catalog.Question, data render.Data) (string, error) {
