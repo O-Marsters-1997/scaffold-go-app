@@ -71,8 +71,14 @@ func Plan(target fs.FS, layers []catalog.Layer, data Data) ([]Write, error) {
 
 	for _, l := range layers {
 		err := fs.WalkDir(l.Files, ".", func(p string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() {
+			if err != nil {
+				if p == "." && errors.Is(err, fs.ErrNotExist) {
+					return fs.SkipAll
+				}
 				return err
+			}
+			if d.IsDir() {
+				return nil
 			}
 			w, err := planFile(l, p, data)
 			if err != nil {

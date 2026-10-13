@@ -1,0 +1,14 @@
+! exec scaff --catalog cat new demo --preset api
+stderr 'question "bin" has no answer'
+! exists demo
+! exists runner.log
+
+-- cat/presets.yaml --
+api:
+  description: API
+  layers: [base]
+-- cat/layers/base/layer.yaml --
+questions:
+  - {name: bin, kind: string}
+-- cat/layers/base/files/README.md --
+hi
