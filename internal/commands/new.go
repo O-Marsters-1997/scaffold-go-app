@@ -4,22 +4,26 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/mattn/go-isatty"
 	"github.com/urfave/cli/v3"
 
 	"github.com/O-Marsters-1997/scaffold-go-app/internal/catalog"
+	"github.com/O-Marsters-1997/scaffold-go-app/internal/form"
 	"github.com/O-Marsters-1997/scaffold-go-app/internal/scaffold"
 )
 
 func newCommand(embeddedRef string) *cli.Command {
 	return &cli.Command{
 		Name:      "new",
-		Usage:     "scaffold a new project from a preset",
+		Usage:     "scaffold a new project from a preset and/or layers",
 		ArgsUsage: "<name>",
 		Flags: []cli.Flag{
-			&cli.StringFlag{Name: "preset", Usage: "preset to apply", Required: true},
+			&cli.StringFlag{Name: "preset", Usage: "preset to apply"},
+			&cli.StringSliceFlag{Name: "layer", Usage: "add a layer, repeatable"},
 			&cli.StringSliceFlag{Name: "set", Usage: "answer a question as `KEY=VALUE`"},
 		},
 		Action: func(ctx context.Context, cmd *cli.Command) error {
@@ -39,15 +43,18 @@ func newCommand(embeddedRef string) *cli.Command {
 			if err != nil {
 				return err
 			}
-			preset, ok := c.Presets[cmd.String("preset")]
-			if !ok {
-				return fmt.Errorf("%w: %s", catalog.ErrUnknownPreset, cmd.String("preset"))
+			layers, err := selectLayers(c, cmd.String("preset"), cmd.StringSlice("layer"))
+			if err != nil {
+				return err
 			}
 			s := scaffold.Scaffolder{Catalog: c, Runner: runner}
+			if len(layers) == 0 {
+				s.Asker = formAsker()
+			}
 			_, err = s.New(ctx, scaffold.Request{
 				Dir:     name,
 				Name:    filepath.Base(abs),
-				Layers:  preset.Layers,
+				Layers:  layers,
 				Answers: answers,
 			})
 			if err != nil {
@@ -57,6 +64,32 @@ func newCommand(embeddedRef string) *cli.Command {
 			return nil
 		},
 	}
+}
+
+func formAsker() scaffold.Asker {
+	if asker != nil {
+		return asker
+	}
+	if isTTY(os.Stdin) && isTTY(os.Stdout) {
+		return &form.Form{}
+	}
+	return nil
+}
+
+func isTTY(f *os.File) bool {
+	return isatty.IsTerminal(f.Fd())
+}
+
+func selectLayers(c *catalog.Catalog, presetName string, extra []string) ([]string, error) {
+	var layers []string
+	if presetName != "" {
+		preset, ok := c.Presets[presetName]
+		if !ok {
+			return nil, fmt.Errorf("%w: %s", catalog.ErrUnknownPreset, presetName)
+		}
+		layers = append(layers, preset.Layers...)
+	}
+	return append(layers, extra...), nil
 }
 
 func parseSets(sets []string) (map[string]string, error) {
