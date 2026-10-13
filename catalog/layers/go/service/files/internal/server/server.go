@@ -49,5 +49,7 @@ func Run(ctx context.Context, logger *slog.Logger, addr string, handler http.Han
 
 func health(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	fmt.Fprintln(w, "ok")
+	if _, err := fmt.Fprintln(w, "ok"); err != nil {
+		return
+	}
 }
