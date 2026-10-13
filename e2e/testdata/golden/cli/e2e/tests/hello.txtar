@@ -1,0 +1,5 @@
+exec demo hello
+stdout 'hello from e2e'
+
+exec demo --version
+stdout 'dev'

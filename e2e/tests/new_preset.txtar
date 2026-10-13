@@ -5,7 +5,7 @@ grep '^    owner: demo-team$' demo/.scaffold.yaml
 grep 'bin: demod' demo/.scaffold.yaml
 grep 'catalog: local' demo/.scaffold.yaml
 grep '^    - rust$' demo/.scaffold.yaml
-grep '^npx skills add O-Marsters-1997/my-claude-code -y --skill tdd --skill rust-idioms$' runner.log
+grep '^npx skills add O-Marsters-1997/my-claude-code -y -a claude-code --skill tdd --skill rust-idioms$' runner.log
 grep '^git init$' runner.log
 grep '^cargo fetch$' runner.log
 

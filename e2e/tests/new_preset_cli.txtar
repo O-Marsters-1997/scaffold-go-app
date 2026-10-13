@@ -1,0 +1,4 @@
+exec scaff new demo --preset cli
+stdout 'created demo'
+tree-golden demo testdata/golden/cli
+agent-check demo
