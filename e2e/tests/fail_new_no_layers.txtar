@@ -1,0 +1,8 @@
+! exec scaff --catalog cat new demo
+stderr 'needs --preset or at least one --layer'
+! exists demo
+
+-- cat/layers/base/layer.yaml --
+skills: []
+-- cat/layers/base/files/README.md --
+hi

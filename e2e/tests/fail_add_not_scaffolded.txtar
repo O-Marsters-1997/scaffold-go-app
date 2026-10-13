@@ -1,0 +1,11 @@
+mkdir plain
+cd plain
+! exec scaff --catalog ../cat add base
+stderr 'no .scaffold.yaml in directory'
+
+-- cat/presets.yaml --
+api:
+  description: API
+  layers: [base]
+-- cat/layers/base/layer.yaml --
+skills: [tdd]

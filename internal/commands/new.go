@@ -19,11 +19,11 @@ import (
 func newCommand(embeddedRef string) *cli.Command {
 	return &cli.Command{
 		Name:      "new",
-		Usage:     "scaffold a new project from a preset",
+		Usage:     "scaffold a new project from a preset and/or layers",
 		ArgsUsage: "<name>",
 		Flags: []cli.Flag{
 			&cli.StringFlag{Name: "preset", Usage: "preset to apply"},
-			&cli.StringSliceFlag{Name: "layer", Usage: "layer to apply; repeatable"},
+			&cli.StringSliceFlag{Name: "layer", Usage: "add a layer, repeatable"},
 			&cli.StringSliceFlag{Name: "set", Usage: "answer a question as `KEY=VALUE`"},
 		},
 		Action: func(ctx context.Context, cmd *cli.Command) error {
@@ -43,15 +43,10 @@ func newCommand(embeddedRef string) *cli.Command {
 			if err != nil {
 				return err
 			}
-			var layers []string
-			if p := cmd.String("preset"); p != "" {
-				preset, ok := c.Presets[p]
-				if !ok {
-					return fmt.Errorf("%w: %s", catalog.ErrUnknownPreset, p)
-				}
-				layers = append(layers, preset.Layers...)
+			layers, err := selectLayers(c, cmd.String("preset"), cmd.StringSlice("layer"))
+			if err != nil {
+				return err
 			}
-			layers = append(layers, cmd.StringSlice("layer")...)
 			s := scaffold.Scaffolder{Catalog: c, Runner: runner}
 			if len(layers) == 0 {
 				s.Asker = formAsker()
@@ -83,6 +78,18 @@ func formAsker() scaffold.Asker {
 
 func isTTY(f *os.File) bool {
 	return isatty.IsTerminal(f.Fd())
+}
+
+func selectLayers(c *catalog.Catalog, presetName string, extra []string) ([]string, error) {
+	var layers []string
+	if presetName != "" {
+		preset, ok := c.Presets[presetName]
+		if !ok {
+			return nil, fmt.Errorf("%w: %s", catalog.ErrUnknownPreset, presetName)
+		}
+		layers = append(layers, preset.Layers...)
+	}
+	return append(layers, extra...), nil
 }
 
 func parseSets(sets []string) (map[string]string, error) {

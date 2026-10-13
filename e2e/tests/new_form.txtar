@@ -8,7 +8,7 @@ cmp guided/demo/.scaffold.yaml want/scaffold.yaml
 
 env SCAFF_SCRIPT=
 ! exec scaff --catalog cat new bare
-stderr 'no preset or layers given'
+stderr 'new needs --preset or at least one --layer'
 ! exists bare
 
 -- want/scaffold.yaml --
