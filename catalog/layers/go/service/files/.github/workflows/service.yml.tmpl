@@ -1,0 +1,27 @@
+name: service
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Serve and probe /healthz
+        run: |
+          go build -o "$RUNNER_TEMP/server" ./cmd/[[ .Answers.bin ]]
+          "$RUNNER_TEMP/server" &
+          pid=$!
+          trap 'kill $pid' EXIT
+          for _ in $(seq 1 30); do
+            kill -0 $pid
+            curl -fsS localhost:8080/healthz && exit 0
+            sleep 1
+          done
+          exit 1

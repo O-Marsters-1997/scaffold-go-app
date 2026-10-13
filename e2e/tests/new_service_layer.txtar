@@ -1,0 +1,8 @@
+exec scaff new demo --layer go/service --set bin=demod
+stdout 'created demo'
+exists demo/cmd/demod/main.go
+exists demo/internal/server/server.go
+exists demo/.claude/skills/new-handler/SKILL.md
+grep '^!\.claude/skills/new-handler/$' demo/.gitignore
+grep 'go-service.md' demo/AGENTS.md
+agent-check demo
