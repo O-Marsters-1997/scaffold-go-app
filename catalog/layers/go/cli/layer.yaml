@@ -1,0 +1,3 @@
+requires: [go]
+questions:
+  - {name: bin, prompt: Binary name, kind: string, default: "[[ .Name ]]"}

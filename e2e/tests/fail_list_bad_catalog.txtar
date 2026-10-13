@@ -1,0 +1,9 @@
+! exec scaff --catalog cat list
+stderr 'parse layer broken'
+! stdout .
+
+! exec scaff --catalog missing list
+stderr 'open catalog'
+
+-- cat/layers/broken/layer.yaml --
+requires: [

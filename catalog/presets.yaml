@@ -1,0 +1,3 @@
+cli:
+  description: Go CLI with goreleaser and Homebrew release
+  layers: [base, go, go/cli]
