@@ -27,6 +27,10 @@ func newCommand(embeddedRef string) *cli.Command {
 				return errors.New("new takes exactly one <name>")
 			}
 			name := cmd.Args().First()
+			abs, err := filepath.Abs(name)
+			if err != nil {
+				return fmt.Errorf("resolve %s: %w", name, err)
+			}
 			answers, err := parseSets(cmd.StringSlice("set"))
 			if err != nil {
 				return err
@@ -42,7 +46,7 @@ func newCommand(embeddedRef string) *cli.Command {
 			s := scaffold.Scaffolder{Catalog: c, Runner: runner}
 			_, err = s.New(ctx, scaffold.Request{
 				Dir:     name,
-				Name:    filepath.Base(name),
+				Name:    filepath.Base(abs),
 				Layers:  preset.Layers,
 				Answers: answers,
 			})

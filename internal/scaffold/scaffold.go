@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"text/template"
 
 	"gopkg.in/yaml.v3"
@@ -42,6 +43,7 @@ func (ExecRunner) Run(ctx context.Context, dir string, argv ...string) error {
 	}
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	cmd.Dir = dir
+	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stderr
 	cmd.Stderr = os.Stderr
 	return cmd.Run()
@@ -145,6 +147,8 @@ func ensureEmpty(dir string) error {
 	switch {
 	case errors.Is(err, os.ErrNotExist):
 		return nil
+	case errors.Is(err, syscall.ENOTDIR):
+		return fmt.Errorf("target %s is not a directory", dir)
 	case err != nil:
 		return fmt.Errorf("read target: %w", err)
 	case len(entries) > 0:
