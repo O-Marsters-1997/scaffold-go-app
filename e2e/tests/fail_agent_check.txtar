@@ -1,0 +1,15 @@
+symlink broken/.claude/skills/dead -> ../../nowhere
+! agent-check broken
+stderr 'CLAUDE.md'
+stderr 'does not resolve'
+stderr 'does not whitelist'
+stderr 'dangling symlink'
+
+-- broken/CLAUDE.md --
+# not the pointer
+-- broken/.gitignore --
+.claude/*
+-- broken/skills-lock.json --
+{"version": 1, "skills": {"ghost": {}}}
+-- broken/.claude/skills/mine/SKILL.md --
+x

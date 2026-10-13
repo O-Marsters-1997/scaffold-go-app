@@ -3,6 +3,7 @@
 package e2e_test
 
 import (
+	"flag"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,9 +12,20 @@ import (
 	"github.com/rogpeppe/go-internal/testscript"
 )
 
-var scaffBinDir string
+var (
+	scaffBinDir string
+	pkgDir      string
+	update      = flag.Bool("update", false, "rewrite golden trees")
+)
 
 func TestMain(m *testing.M) {
+	flag.Parse()
+	wd, err := os.Getwd()
+	if err != nil {
+		panic("get working directory: " + err.Error())
+	}
+	pkgDir = wd
+
 	dir, err := os.MkdirTemp("", "scaff-e2e-bin-*")
 	if err != nil {
 		panic("create scaff bin dir: " + err.Error())
@@ -37,6 +49,10 @@ func TestMain(m *testing.M) {
 func TestScripts(t *testing.T) {
 	testscript.Run(t, testscript.Params{
 		Dir: "tests",
+		Cmds: map[string]func(*testscript.TestScript, bool, []string){
+			"agent-check": cmdAgentCheck,
+			"tree-golden": cmdTreeGolden,
+		},
 		Setup: func(env *testscript.Env) error {
 			env.Vars = append(env.Vars,
 				"HOME="+env.WorkDir,

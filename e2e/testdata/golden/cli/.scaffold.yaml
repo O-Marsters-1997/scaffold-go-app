@@ -1,0 +1,11 @@
+catalog: none
+layers:
+    - base
+    - go
+    - go/cli
+answers:
+    bin: demo
+    module: github.com/O-Marsters-1997/demo
+skills:
+    - go-idiomatic
+    - go-testing
