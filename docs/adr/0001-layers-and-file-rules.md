@@ -41,3 +41,5 @@ ships `docs/agents/<layer>.md` and appends one index line to `AGENTS.md` through
 - Layers compose without editing each other's files, apart from `.append` targets.
 - Conflict detection can reject any layer other than `base` that ships `.claude/settings.json`.
 - `settings.local.json` is never shipped.
+- The catalog embed must use the `all:` prefix, or `embed.FS` drops dotfiles (`.gitignore`,
+  `.treepad.toml`, `.claude/**`).

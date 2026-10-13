@@ -44,6 +44,24 @@ check "non-merge gh allowed" 0 "$(runci 'gh pr view 3')"
 fake_gh "build	pass	1m	https://x"
 check "merge with green check allowed" 0 "$(runci 'gh pr merge 3')"
 
+
+git -C "$proj" -c user.email=a@b -c user.name=n commit -q --allow-empty -m base
+git -C "$proj" branch -f feature2
+git -C "$proj" checkout -q -b clash
+echo ours >"$proj/f"; git -C "$proj" add f; git -C "$proj" -c user.email=a@b -c user.name=n commit -qm ours
+git -C "$proj" checkout -q -b theirs feature2
+echo theirs >"$proj/f"; git -C "$proj" add f; git -C "$proj" -c user.email=a@b -c user.name=n commit -qm theirs
+git -C "$proj" update-ref refs/remotes/origin/main theirs
+git -C "$proj" checkout -q clash
+check "check-conflicts fails on conflict" 1 "$(cd "$proj" && just check-conflicts >/dev/null 2>&1; echo $?)"
+git -C "$proj" update-ref refs/remotes/origin/main feature2
+check "check-conflicts passes when clean" 0 "$(cd "$proj" && just check-conflicts >/dev/null 2>&1; echo $?)"
+check "push refs/heads/main blocked" 2 "$(run PreToolUse "$(bash_in 'git push origin HEAD:refs/heads/main')")"
+check "push +main blocked" 2 "$(run PreToolUse "$(bash_in 'git push origin +main')")"
+check "git -C push main blocked" 2 "$(run PreToolUse "$(bash_in 'git -C sub push origin main')")"
+fake_gh "build	pending	1m	https://x"
+check "merge with pending check blocked" 2 "$(runci 'gh pr merge 3')"
+
 if command -v just >/dev/null; then
   out=$(cd "$proj" && just --list 2>&1)
   for r in default check-conflicts ci; do
