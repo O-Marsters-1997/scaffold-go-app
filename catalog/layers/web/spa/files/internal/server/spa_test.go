@@ -22,6 +22,7 @@ func TestSPAHandler(t *testing.T) {
 		{"root serves shell", "/", http.StatusOK, "shell"},
 		{"asset served", "/assets/app.js", http.StatusOK, "console.log"},
 		{"client route falls back to shell", "/things/42", http.StatusOK, "shell"},
+		{"unknown api path is 404", "/api/nope", http.StatusNotFound, ""},
 		{"missing asset is 404", "/assets/missing.js", http.StatusNotFound, ""},
 	}
 	for _, tt := range tests {

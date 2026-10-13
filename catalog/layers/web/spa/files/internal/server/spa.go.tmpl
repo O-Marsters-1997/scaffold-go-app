@@ -23,7 +23,7 @@ func spaHandler(fsys fs.FS) http.Handler {
 			files.ServeHTTP(w, r)
 			return
 		}
-		if path.Ext(name) != "" {
+		if path.Ext(name) != "" || name == "api" || strings.HasPrefix(name, "api/") {
 			http.NotFound(w, r)
 			return
 		}
