@@ -3,6 +3,7 @@ package catalog_test
 import (
 	"errors"
 	"io/fs"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -227,5 +228,48 @@ func TestResolveCycle(t *testing.T) {
 				t.Errorf("Resolve(a) error = %v, want %v", err, catalog.ErrRequiresCycle)
 			}
 		})
+	}
+}
+
+func TestLoadExamples(t *testing.T) {
+	fsys := fstest.MapFS{
+		"layers/go/layer.yaml": file(`examples:
+  - {path: "cmd/[[ .Answers.bin ]]/main.go", note: templated}
+  - {path: a.txt, note: plain}
+  - {path: b.md, note: appended}
+  - {path: c.md, note: appended template}
+`),
+		"layers/go/files/cmd/[[ .Answers.bin ]]/main.go.tmpl": file("x"),
+		"layers/go/files/a.txt":                               file("x"),
+		"layers/go/files/b.md.append":                         file("x"),
+		"layers/go/files/c.md.append.tmpl":                    file("x"),
+	}
+	c, err := catalog.Load(fsys, "r")
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	want := []catalog.Example{
+		{Path: "cmd/[[ .Answers.bin ]]/main.go", Note: "templated"},
+		{Path: "a.txt", Note: "plain"},
+		{Path: "b.md", Note: "appended"},
+		{Path: "c.md", Note: "appended template"},
+	}
+	if diff := cmp.Diff(want, c.Layers["go"].Examples); diff != "" {
+		t.Errorf("Examples mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestLoadUnknownExample(t *testing.T) {
+	fsys := fstest.MapFS{
+		"layers/go/layer.yaml": file("examples:\n  - {path: gone.go, note: n}\n"),
+	}
+	_, err := catalog.Load(fsys, "r")
+	if !errors.Is(err, catalog.ErrUnknownExample) {
+		t.Fatalf("Load() error = %v, want ErrUnknownExample", err)
+	}
+	for _, s := range []string{"go", "gone.go"} {
+		if !strings.Contains(err.Error(), s) {
+			t.Errorf("error %q does not name %q", err, s)
+		}
 	}
 }
