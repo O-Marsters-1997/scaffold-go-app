@@ -1,4 +1,4 @@
-exec scaff --catalog cat new demo --preset api
+exec scaff --catalog cat new demo --about 'Demo purpose' --preset api
 cd demo
 exec scaff --catalog ../cat add infra/postgres --set dbname=app
 stdout 'added infra/postgres'

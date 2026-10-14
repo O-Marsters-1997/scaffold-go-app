@@ -1,18 +1,19 @@
-exec scaff --catalog cat new flagged/demo --preset api --set bin=demod --set owner=ops
+exec scaff --catalog cat new flagged/demo --about 'Demo purpose' --preset api --set bin=demod --set owner=ops
 env SCAFF_SCRIPT=layers=rust;bin=demod;owner=ops
-exec scaff --catalog cat new guided/demo
+exec scaff --catalog cat new guided/demo --about 'Demo purpose'
 stdout 'created guided/demo'
 cmp guided/demo/README.md flagged/demo/README.md
 cmp guided/demo/.scaffold.yaml flagged/demo/.scaffold.yaml
 cmp guided/demo/.scaffold.yaml want/scaffold.yaml
 
 env SCAFF_SCRIPT=
-! exec scaff --catalog cat new bare
+! exec scaff --catalog cat new bare --about 'Demo purpose'
 stderr 'new needs --preset or at least one --layer'
 ! exists bare
 
 -- want/scaffold.yaml --
 catalog: local
+about: Demo purpose
 layers:
     - base
     - rust

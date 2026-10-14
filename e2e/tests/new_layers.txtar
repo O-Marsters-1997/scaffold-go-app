@@ -1,4 +1,4 @@
-exec scaff --catalog cat new demo --layer go/service --layer go/postgres --set bin=demod
+exec scaff --catalog cat new demo --about 'Demo purpose' --layer go/service --layer go/postgres --set bin=demod
 stdout 'created demo'
 grep '^    - base$' demo/.scaffold.yaml
 grep '^    - go$' demo/.scaffold.yaml
@@ -8,11 +8,11 @@ grep '^    - go/postgres$' demo/.scaffold.yaml
 grep 'bin: demod' demo/.scaffold.yaml
 ! grep 'unused' demo/.scaffold.yaml
 
-exec scaff --catalog cat new demo2 --preset svc --layer go/postgres --set bin=demod
+exec scaff --catalog cat new demo2 --about 'Demo purpose' --preset svc --layer go/postgres --set bin=demod
 grep '^    - go/service$' demo2/.scaffold.yaml
 grep '^    - go/postgres$' demo2/.scaffold.yaml
 
-! exec scaff --catalog cat new demo3 --layer nope
+! exec scaff --catalog cat new demo3 --about 'Demo purpose' --layer nope
 stderr 'unknown layer'
 ! exists demo3
 

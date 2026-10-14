@@ -1,4 +1,4 @@
-! exec scaff --catalog cat new demo --preset api
+! exec scaff --catalog cat new demo --about 'Demo purpose' --preset api
 stderr 'already written by layer base'
 ! exists demo
 ! exists runner.log

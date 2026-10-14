@@ -27,6 +27,7 @@ const (
 // Data is the value every template in a layer renders against.
 type Data struct {
 	Name    string
+	About   string
 	Answers map[string]any
 	Layers  []string
 }

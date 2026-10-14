@@ -1,4 +1,4 @@
-exec scaff new demo --layer web/spa --set bin=demod
+exec scaff new demo --about 'Demo purpose' --layer web/spa --set bin=demod
 stdout 'created demo'
 exists demo/cmd/demod/main.go
 exists demo/internal/server/spa.go

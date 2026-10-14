@@ -36,7 +36,7 @@ func scaffoldBase(t *testing.T) (string, scaffold.Scaffolder) {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), "demo")
 	s := scaffold.Scaffolder{Catalog: newCatalog(t, addCatalog), Runner: &fakeRunner{}}
-	if _, err := s.New(context.Background(), scaffold.Request{Dir: dir, Name: "demo", Layers: []string{"base"}, Answers: map[string]string{"owner": "me"}}); err != nil {
+	if _, err := s.New(context.Background(), scaffold.Request{Dir: dir, Name: "demo", About: "Sync Strava", Layers: []string{"base"}, Answers: map[string]string{"owner": "me"}}); err != nil {
 		t.Fatalf("New: %v", err)
 	}
 	return dir, s
@@ -54,6 +54,7 @@ func TestAdd(t *testing.T) {
 
 	want := scaffold.AnswersFile{
 		Catalog: "abc123",
+		About:   "Sync Strava",
 		Layers:  []string{"base", "infra/postgres"},
 		Answers: map[string]any{"owner": "me", "dbname": "app"},
 		Skills:  []string{"tdd", "postgres-best-practices"},
