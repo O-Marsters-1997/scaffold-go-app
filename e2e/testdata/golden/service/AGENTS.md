@@ -1,3 +1,5 @@
+> New project: read BRIEF.md first. Remove this line when you delete it.
+
 # demo
 
 Agent guidance for this repository. Each line below points at one layer's rules.

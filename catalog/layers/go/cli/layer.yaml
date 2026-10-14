@@ -1,3 +1,7 @@
 requires: [go]
 questions:
   - {name: bin, prompt: Binary name, kind: string, default: "[[ .Name ]]"}
+examples:
+  - {path: internal/commands/commands.go, note: "hello command; keep the command registration pattern"}
+  - {path: internal/commands/commands_test.go, note: "tests the hello command"}
+  - {path: e2e/tests/hello.txtar, note: "e2e for the hello command; keep the testscript setup"}

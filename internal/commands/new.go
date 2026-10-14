@@ -22,6 +22,7 @@ func newCommand(embeddedRef string) *cli.Command {
 		Usage:     "scaffold a new project from a preset and/or layers",
 		ArgsUsage: "<name>",
 		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "about", Usage: "what the project is for, recorded in CONTEXT.md"},
 			&cli.StringFlag{Name: "preset", Usage: "preset to apply"},
 			&cli.StringSliceFlag{Name: "layer", Usage: "add a layer, repeatable"},
 			&cli.StringSliceFlag{Name: "set", Usage: "answer a question as `KEY=VALUE`"},
@@ -47,13 +48,21 @@ func newCommand(embeddedRef string) *cli.Command {
 			if err != nil {
 				return err
 			}
+			ask := formAsker()
+			about := cmd.String("about")
+			if strings.TrimSpace(about) == "" && ask != nil {
+				if about, err = ask.AskAbout(ctx); err != nil {
+					return err
+				}
+			}
 			s := scaffold.Scaffolder{Catalog: c, Runner: runner}
 			if len(layers) == 0 {
-				s.Asker = formAsker()
+				s.Asker = ask
 			}
 			_, err = s.New(ctx, scaffold.Request{
 				Dir:     name,
 				Name:    filepath.Base(abs),
+				About:   about,
 				Layers:  layers,
 				Answers: answers,
 			})

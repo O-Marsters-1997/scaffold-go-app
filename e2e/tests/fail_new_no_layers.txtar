@@ -1,4 +1,4 @@
-! exec scaff --catalog cat new demo
+! exec scaff --catalog cat new demo --about 'Demo purpose'
 stderr 'needs --preset or at least one --layer'
 ! exists demo
 

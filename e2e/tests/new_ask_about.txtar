@@ -1,0 +1,5 @@
+env SCAFF_SCRIPT='about=Scripted purpose'
+exec scaff new demo --preset service
+stdout 'created demo'
+grep 'about: Scripted purpose' demo/.scaffold.yaml
+grep 'Scripted purpose' demo/CONTEXT.md

@@ -272,3 +272,29 @@ func TestApplyRefusesExistingCreate(t *testing.T) {
 		t.Errorf("Apply() error = %v, want fs.ErrExist", err)
 	}
 }
+
+func TestRenderPath(t *testing.T) {
+	tests := []struct {
+		name    string
+		in      string
+		want    string
+		wantErr bool
+	}{
+		{"plain", "internal/a.go", "internal/a.go", false},
+		{"templated", "cmd/[[ .Name ]]/main.go", "cmd/demo/main.go", false},
+		{"answer", "[[ .Answers.db ]]/x", "postgres/x", false},
+		{"escapes", "[[ .Answers.up ]]/x", "", true},
+		{"missing key", "[[ .Answers.nope ]]/x", "", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := render.RenderPath(tt.in, data)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("RenderPath() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if got != tt.want {
+				t.Errorf("RenderPath() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}

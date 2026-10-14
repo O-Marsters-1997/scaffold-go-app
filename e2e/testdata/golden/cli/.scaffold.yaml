@@ -1,4 +1,5 @@
 catalog: none
+about: Demo purpose
 layers:
     - base
     - go

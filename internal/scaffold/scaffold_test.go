@@ -79,6 +79,7 @@ func TestNew(t *testing.T) {
 	got, err := s.New(context.Background(), scaffold.Request{
 		Dir:     dir,
 		Name:    "demo",
+		About:   "Sync Strava",
 		Layers:  []string{"go"},
 		Answers: map[string]string{"cgo": "true"},
 	})
@@ -88,6 +89,7 @@ func TestNew(t *testing.T) {
 
 	want := scaffold.AnswersFile{
 		Catalog: "abc123",
+		About:   "Sync Strava",
 		Layers:  []string{"base", "go"},
 		Answers: map[string]any{"owner": "demo-team", "cgo": true, "db": "sqlite"},
 		Skills:  []string{"tdd", "commit", "go-idiomatic"},
@@ -139,7 +141,7 @@ func TestNewSkipsSkillsInstallWhenNoSkills(t *testing.T) {
 	r := &fakeRunner{}
 	s := scaffold.Scaffolder{Catalog: c, Runner: r}
 
-	if _, err := s.New(context.Background(), scaffold.Request{Dir: filepath.Join(t.TempDir(), "x"), Name: "x", Layers: []string{"base"}}); err != nil {
+	if _, err := s.New(context.Background(), scaffold.Request{Dir: filepath.Join(t.TempDir(), "x"), Name: "x", About: "a", Layers: []string{"base"}}); err != nil {
 		t.Fatalf("New: %v", err)
 	}
 	if diff := cmp.Diff([][]string{{"git", "init"}}, r.argvs()); diff != "" {
@@ -154,7 +156,7 @@ func TestNewErrors(t *testing.T) {
 			t.Fatal(err)
 		}
 		s := scaffold.Scaffolder{Catalog: newCatalog(t, baseCatalog), Runner: &fakeRunner{}}
-		_, err := s.New(context.Background(), scaffold.Request{Dir: dir, Name: "demo", Layers: []string{"base"}})
+		_, err := s.New(context.Background(), scaffold.Request{Dir: dir, Name: "demo", About: "a", Layers: []string{"base"}})
 		if !errors.Is(err, scaffold.ErrTargetNotEmpty) {
 			t.Errorf("New error = %v, want ErrTargetNotEmpty", err)
 		}
@@ -168,7 +170,7 @@ func TestNewErrors(t *testing.T) {
 		dir := filepath.Join(t.TempDir(), "x")
 		r := &fakeRunner{}
 		s := scaffold.Scaffolder{Catalog: c, Runner: r}
-		_, err := s.New(context.Background(), scaffold.Request{Dir: dir, Name: "x", Layers: []string{"base"}})
+		_, err := s.New(context.Background(), scaffold.Request{Dir: dir, Name: "x", About: "a", Layers: []string{"base"}})
 		var missing scaffold.MissingAnswerError
 		if !errors.As(err, &missing) {
 			t.Fatalf("New error = %v, want MissingAnswerError", err)
@@ -196,7 +198,7 @@ func TestNewErrors(t *testing.T) {
 		dir := filepath.Join(t.TempDir(), "x")
 		r := &fakeRunner{}
 		s := scaffold.Scaffolder{Catalog: c, Runner: r}
-		_, err := s.New(context.Background(), scaffold.Request{Dir: dir, Name: "x", Layers: []string{"go"}})
+		_, err := s.New(context.Background(), scaffold.Request{Dir: dir, Name: "x", About: "a", Layers: []string{"go"}})
 		var conflict render.ConflictError
 		if !errors.As(err, &conflict) {
 			t.Fatalf("New error = %v, want ConflictError", err)
@@ -212,7 +214,7 @@ func TestNewErrors(t *testing.T) {
 	t.Run("runner failure", func(t *testing.T) {
 		boom := errors.New("boom")
 		s := scaffold.Scaffolder{Catalog: newCatalog(t, baseCatalog), Runner: &fakeRunner{err: boom}}
-		_, err := s.New(context.Background(), scaffold.Request{Dir: filepath.Join(t.TempDir(), "x"), Name: "x", Layers: []string{"base"}})
+		_, err := s.New(context.Background(), scaffold.Request{Dir: filepath.Join(t.TempDir(), "x"), Name: "x", About: "a", Layers: []string{"base"}})
 		if !errors.Is(err, boom) {
 			t.Errorf("New error = %v, want boom", err)
 		}
@@ -233,7 +235,7 @@ func TestNewRejectsBadAnswers(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			s := scaffold.Scaffolder{Catalog: newCatalog(t, baseCatalog), Runner: &fakeRunner{}}
 			dir := filepath.Join(t.TempDir(), "x")
-			_, err := s.New(context.Background(), scaffold.Request{Dir: dir, Name: "x", Layers: []string{"go"}, Answers: tt.answers})
+			_, err := s.New(context.Background(), scaffold.Request{Dir: dir, Name: "x", About: "a", Layers: []string{"go"}, Answers: tt.answers})
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("New error = %v, want containing %q", err, tt.want)
 			}
@@ -248,6 +250,10 @@ type fakeAsker struct {
 	layers  []string
 	answers map[string]string
 	asked   map[string][]string
+}
+
+func (f *fakeAsker) AskAbout(context.Context) (string, error) {
+	return "", nil
 }
 
 func (f *fakeAsker) ChooseLayers(context.Context, *catalog.Catalog) ([]string, error) {
@@ -275,7 +281,7 @@ func TestNewWithAsker(t *testing.T) {
 	flagDir := filepath.Join(t.TempDir(), "demo")
 	flagS := scaffold.Scaffolder{Catalog: c, Runner: &fakeRunner{}}
 	wantAF, err := flagS.New(ctx, scaffold.Request{
-		Dir: flagDir, Name: "demo", Layers: []string{"go"},
+		Dir: flagDir, Name: "demo", About: "a", Layers: []string{"go"},
 		Answers: map[string]string{"cgo": "true", "db": "postgres"},
 	})
 	if err != nil {
@@ -285,7 +291,7 @@ func TestNewWithAsker(t *testing.T) {
 	formDir := filepath.Join(t.TempDir(), "demo")
 	a := &fakeAsker{layers: []string{"go"}, answers: map[string]string{"cgo": "true", "db": "postgres"}}
 	formS := scaffold.Scaffolder{Catalog: c, Runner: &fakeRunner{}, Asker: a}
-	gotAF, err := formS.New(ctx, scaffold.Request{Dir: formDir, Name: "demo"})
+	gotAF, err := formS.New(ctx, scaffold.Request{Dir: formDir, Name: "demo", About: "a"})
 	if err != nil {
 		t.Fatalf("form New: %v", err)
 	}
@@ -312,7 +318,7 @@ func TestNewAsksOnlyUnanswered(t *testing.T) {
 	a := &fakeAsker{layers: []string{"go"}}
 	s := scaffold.Scaffolder{Catalog: c, Runner: &fakeRunner{}, Asker: a}
 	_, err := s.New(context.Background(), scaffold.Request{
-		Dir: filepath.Join(t.TempDir(), "demo"), Name: "demo",
+		Dir: filepath.Join(t.TempDir(), "demo"), Name: "demo", About: "a",
 		Answers: map[string]string{"cgo": "true"},
 	})
 	if err != nil {
@@ -327,8 +333,23 @@ func TestNewAsksOnlyUnanswered(t *testing.T) {
 func TestNewNoLayersWithoutAsker(t *testing.T) {
 	c := newCatalog(t, baseCatalog)
 	s := scaffold.Scaffolder{Catalog: c, Runner: &fakeRunner{}}
-	_, err := s.New(context.Background(), scaffold.Request{Dir: filepath.Join(t.TempDir(), "demo"), Name: "demo"})
+	_, err := s.New(context.Background(), scaffold.Request{Dir: filepath.Join(t.TempDir(), "demo"), Name: "demo", About: "a"})
 	if !errors.Is(err, scaffold.ErrNoLayers) {
 		t.Fatalf("err = %v, want ErrNoLayers", err)
+	}
+}
+
+func TestNewRequiresAbout(t *testing.T) {
+	c := newCatalog(t, baseCatalog)
+	dir := filepath.Join(t.TempDir(), "demo")
+	s := scaffold.Scaffolder{Catalog: c, Runner: &fakeRunner{}}
+	for _, about := range []string{"", "  \n"} {
+		_, err := s.New(context.Background(), scaffold.Request{Dir: dir, Name: "demo", About: about, Layers: []string{"base"}})
+		if !errors.Is(err, scaffold.ErrNoAbout) {
+			t.Errorf("New(about=%q) error = %v, want ErrNoAbout", about, err)
+		}
+	}
+	if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("stat %s = %v, want not exist", dir, err)
 	}
 }

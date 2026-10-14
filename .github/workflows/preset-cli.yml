@@ -22,7 +22,7 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           export PATH="$RUNNER_TEMP/bin:$PATH"
-          scaff new demo --preset cli
+          scaff new demo --preset cli --about "CI smoke test"
       - name: Run the generated repo's just ci
         working-directory: ${{ runner.temp }}/demo
         run: |

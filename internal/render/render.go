@@ -27,6 +27,7 @@ const (
 // Data is the value every template in a layer renders against.
 type Data struct {
 	Name    string
+	About   string
 	Answers map[string]any
 	Layers  []string
 }
@@ -131,20 +132,28 @@ func planFile(l catalog.Layer, src string, data Data) (Write, error) {
 		name = trimmed
 		op = OpAppend
 	}
-	rendered, err := execute(src, name, data)
+	rel, err := RenderPath(name, data)
 	if err != nil {
-		return Write{}, fmt.Errorf("render path: %w", err)
+		return Write{}, err
 	}
 
 	mode := modeFile
 	if bytes.HasPrefix(content, []byte("#!")) {
 		mode = modeExec
 	}
+	return Write{Path: rel, Op: op, Layer: l.Path, Mode: mode, Content: content}, nil
+}
+
+func RenderPath(p string, data Data) (string, error) {
+	rendered, err := execute(p, p, data)
+	if err != nil {
+		return "", fmt.Errorf("render path: %w", err)
+	}
 	rel := path.Clean(string(rendered))
 	if rel == "." || !fs.ValidPath(rel) {
-		return Write{}, fmt.Errorf("rendered path %q escapes the target", rendered)
+		return "", fmt.Errorf("rendered path %q escapes the target", rendered)
 	}
-	return Write{Path: rel, Op: op, Layer: l.Path, Mode: mode, Content: content}, nil
+	return rel, nil
 }
 
 func execute(name, text string, data Data) ([]byte, error) {
