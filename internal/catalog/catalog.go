@@ -171,8 +171,11 @@ func loadLayer(fsys fs.FS, manifestPath, dir string) (Layer, error) {
 }
 
 func exampleExists(files fs.FS, p string) bool {
+	if p == "" {
+		return false
+	}
 	for _, suffix := range []string{"", ".tmpl", ".append", ".append.tmpl"} {
-		if _, err := fs.Stat(files, p+suffix); err == nil {
+		if info, err := fs.Stat(files, p+suffix); err == nil && !info.IsDir() {
 			return true
 		}
 	}
