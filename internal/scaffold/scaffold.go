@@ -17,6 +17,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/O-Marsters-1997/scaffold-go-app/internal/brief"
 	"github.com/O-Marsters-1997/scaffold-go-app/internal/catalog"
 	"github.com/O-Marsters-1997/scaffold-go-app/internal/render"
 )
@@ -121,7 +122,37 @@ func (s *Scaffolder) New(ctx context.Context, req Request) (AnswersFile, error) 
 		names[i] = l.Path
 	}
 
-	return s.apply(ctx, req.Dir, req.Name, layers, names, AnswersFile{About: about}, req.Answers)
+	af, err := s.apply(ctx, req.Dir, req.Name, layers, names, AnswersFile{About: about}, req.Answers)
+	if err != nil {
+		return AnswersFile{}, err
+	}
+	if err := writeBrief(req.Dir, req.Name, layers, af); err != nil {
+		return AnswersFile{}, err
+	}
+	return af, nil
+}
+
+func writeBrief(dir, name string, layers []catalog.Layer, af AnswersFile) error {
+	data := render.Data{Name: name, About: af.About, Answers: af.Answers, Layers: af.Layers}
+	b := brief.Brief{About: af.About, Layers: af.Layers}
+	for _, l := range layers {
+		if len(l.Examples) == 0 {
+			continue
+		}
+		sec := brief.Section{Layer: l.Path}
+		for _, e := range l.Examples {
+			p, err := render.RenderPath(e.Path, data)
+			if err != nil {
+				return fmt.Errorf("layer %s: example %s: %w", l.Path, e.Path, err)
+			}
+			sec.Examples = append(sec.Examples, catalog.Example{Path: p, Note: e.Note})
+		}
+		b.Sections = append(b.Sections, sec)
+	}
+	if err := brief.Write(dir, b); err != nil {
+		return fmt.Errorf("write brief: %w", err)
+	}
+	return nil
 }
 
 func (s *Scaffolder) Add(ctx context.Context, dir, layer string, answers map[string]string) (AnswersFile, error) {
