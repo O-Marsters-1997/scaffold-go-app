@@ -1,0 +1,12 @@
+! exec scaff --catalog cat new demo --preset api
+stderr 'new needs a purpose; pass --about TEXT'
+! exists demo
+
+-- cat/presets.yaml --
+api:
+  description: API
+  layers: [base]
+-- cat/layers/base/layer.yaml --
+skills: []
+-- cat/layers/base/files/README.md --
+hi

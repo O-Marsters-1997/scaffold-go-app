@@ -1,5 +1,6 @@
-exec scaff --catalog cat new demo --preset api --set bin=demod
+exec scaff --catalog cat new demo --about 'Demo purpose' --preset api --set bin=demod
 stdout 'created demo'
+grep '^about: Demo purpose$' demo/.scaffold.yaml
 cmp demo/README.md want/README.md
 grep '^    owner: demo-team$' demo/.scaffold.yaml
 grep 'bin: demod' demo/.scaffold.yaml

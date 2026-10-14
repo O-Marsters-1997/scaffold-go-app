@@ -22,6 +22,7 @@ func newCommand(embeddedRef string) *cli.Command {
 		Usage:     "scaffold a new project from a preset and/or layers",
 		ArgsUsage: "<name>",
 		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "about", Usage: "what the project is for, recorded in CONTEXT.md"},
 			&cli.StringFlag{Name: "preset", Usage: "preset to apply"},
 			&cli.StringSliceFlag{Name: "layer", Usage: "add a layer, repeatable"},
 			&cli.StringSliceFlag{Name: "set", Usage: "answer a question as `KEY=VALUE`"},
@@ -54,6 +55,7 @@ func newCommand(embeddedRef string) *cli.Command {
 			_, err = s.New(ctx, scaffold.Request{
 				Dir:     name,
 				Name:    filepath.Base(abs),
+				About:   cmd.String("about"),
 				Layers:  layers,
 				Answers: answers,
 			})

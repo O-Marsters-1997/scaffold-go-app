@@ -1,4 +1,4 @@
-exec scaff new demo --layer go/service --layer web/islands --set bin=demod
+exec scaff new demo --about 'Demo purpose' --layer go/service --layer web/islands --set bin=demod
 stdout 'created demo'
 exists demo/package.json
 exists demo/web/src/counter.tsx

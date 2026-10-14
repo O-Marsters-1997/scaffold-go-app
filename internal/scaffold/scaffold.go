@@ -52,6 +52,7 @@ func (ExecRunner) Run(ctx context.Context, dir string, argv ...string) error {
 type Request struct {
 	Dir     string
 	Name    string
+	About   string
 	Layers  []string
 	Answers map[string]string
 }
@@ -69,6 +70,7 @@ type Scaffolder struct {
 
 type AnswersFile struct {
 	Catalog string         `yaml:"catalog"`
+	About   string         `yaml:"about,omitempty"`
 	Layers  []string       `yaml:"layers"`
 	Answers map[string]any `yaml:"answers"`
 	Skills  []string       `yaml:"skills"`
@@ -85,11 +87,16 @@ func (e MissingAnswerError) Error() string {
 
 var (
 	ErrTargetNotEmpty = errors.New("target directory is not empty")
+	ErrNoAbout        = errors.New("new needs a purpose; pass --about TEXT")
 	ErrNoLayers       = errors.New("new needs --preset or at least one --layer")
 	ErrNotScaffolded  = errors.New("no .scaffold.yaml in directory")
 )
 
 func (s *Scaffolder) New(ctx context.Context, req Request) (AnswersFile, error) {
+	about := strings.TrimSpace(req.About)
+	if about == "" {
+		return AnswersFile{}, ErrNoAbout
+	}
 	if err := ensureEmpty(req.Dir); err != nil {
 		return AnswersFile{}, err
 	}
@@ -113,7 +120,7 @@ func (s *Scaffolder) New(ctx context.Context, req Request) (AnswersFile, error) 
 		names[i] = l.Path
 	}
 
-	return s.apply(ctx, req.Dir, req.Name, layers, names, AnswersFile{}, req.Answers)
+	return s.apply(ctx, req.Dir, req.Name, layers, names, AnswersFile{About: about}, req.Answers)
 }
 
 func (s *Scaffolder) Add(ctx context.Context, dir, layer string, answers map[string]string) (AnswersFile, error) {
@@ -159,12 +166,12 @@ func ReadAnswersFile(dir string) (AnswersFile, error) {
 }
 
 func (s *Scaffolder) apply(ctx context.Context, dir, name string, layers []catalog.Layer, names []string, prior AnswersFile, set map[string]string) (AnswersFile, error) {
-	answers, err := s.answer(ctx, layers, name, set, prior.Answers, names)
+	answers, err := s.answer(ctx, layers, name, prior.About, set, prior.Answers, names)
 	if err != nil {
 		return AnswersFile{}, err
 	}
 
-	data := render.Data{Name: name, Answers: answers, Layers: names}
+	data := render.Data{Name: name, About: prior.About, Answers: answers, Layers: names}
 	writes, err := render.Plan(os.DirFS(dir), layers, data)
 	if err != nil {
 		return AnswersFile{}, fmt.Errorf("plan files: %w", err)
@@ -206,7 +213,7 @@ func (s *Scaffolder) apply(ctx context.Context, dir, name string, layers []catal
 			allSkills = append(allSkills, sk)
 		}
 	}
-	af := AnswersFile{Catalog: s.Catalog.Ref, Layers: names, Answers: answers, Skills: allSkills}
+	af := AnswersFile{Catalog: s.Catalog.Ref, About: prior.About, Layers: names, Answers: answers, Skills: allSkills}
 	out, err := yaml.Marshal(af)
 	if err != nil {
 		return AnswersFile{}, fmt.Errorf("encode %s: %w", AnswersFileName, err)
@@ -244,7 +251,7 @@ func dedupSkills(layers []catalog.Layer) []string {
 	return out
 }
 
-func (s *Scaffolder) answer(ctx context.Context, layers []catalog.Layer, name string, set map[string]string, prior map[string]any, names []string) (map[string]any, error) {
+func (s *Scaffolder) answer(ctx context.Context, layers []catalog.Layer, name, about string, set map[string]string, prior map[string]any, names []string) (map[string]any, error) {
 	answers := maps.Clone(prior)
 	if answers == nil {
 		answers = map[string]any{}
@@ -261,7 +268,7 @@ func (s *Scaffolder) answer(ctx context.Context, layers []catalog.Layer, name st
 	}
 	for _, l := range layers {
 		if s.Asker != nil {
-			asked, err := s.askLayer(ctx, l, given, render.Data{Name: name, Answers: answers, Layers: names})
+			asked, err := s.askLayer(ctx, l, given, render.Data{Name: name, About: about, Answers: answers, Layers: names})
 			if err != nil {
 				return nil, err
 			}
@@ -278,7 +285,7 @@ func (s *Scaffolder) answer(ctx context.Context, layers []catalog.Layer, name st
 					return nil, MissingAnswerError{Layer: l.Path, Question: q.Name}
 				}
 				var err error
-				raw, err = renderDefault(q, render.Data{Name: name, Answers: answers, Layers: names})
+				raw, err = renderDefault(q, render.Data{Name: name, About: about, Answers: answers, Layers: names})
 				if err != nil {
 					return nil, fmt.Errorf("layer %s: %w", l.Path, err)
 				}
