@@ -17,6 +17,14 @@ type Asker struct {
 
 var _ scaffold.Asker = Asker{}
 
+func (a Asker) AskAbout(_ context.Context) (string, error) {
+	v, ok := a.lines()["about"]
+	if !ok {
+		return "", errors.New("script has no about line")
+	}
+	return v, nil
+}
+
 func (a Asker) ChooseLayers(_ context.Context, _ *catalog.Catalog) ([]string, error) {
 	v, ok := a.lines()["layers"]
 	if !ok {
