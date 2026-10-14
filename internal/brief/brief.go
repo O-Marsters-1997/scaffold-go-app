@@ -50,9 +50,13 @@ func writeBrief(path string, b Brief) error {
 	existing, err := os.ReadFile(path)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
+		b.About = strings.TrimSpace(b.About)
 		return execAndWrite(path, "brief", b, nil)
 	case err != nil:
 		return fmt.Errorf("read brief: %w", err)
+	}
+	if !bytes.HasSuffix(existing, []byte("\n")) {
+		existing = append(existing, '\n')
 	}
 	return execAndWrite(path, "sections", b.Sections, existing)
 }
