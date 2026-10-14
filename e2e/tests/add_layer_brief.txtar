@@ -1,0 +1,33 @@
+exec scaff --catalog cat new demo --about 'Demo purpose' --preset api
+cd demo
+rm BRIEF.md
+exec scaff --catalog ../cat add web/islands
+grep 'Demo purpose' BRIEF.md
+grep 'Examples from web/islands' BRIEF.md
+grep 'web/src/counter.tsx' BRIEF.md
+! grep 'Examples from base' BRIEF.md
+grep 'read BRIEF.md first' AGENTS.md
+
+exec scaff --catalog ../cat add web/plain
+grep -count=1 'Examples from web/islands' BRIEF.md
+! grep 'Examples from web/plain' BRIEF.md
+
+-- cat/presets.yaml --
+api:
+  description: API
+  layers: [base]
+-- cat/layers/base/layer.yaml --
+examples:
+  - {path: hello.txt, note: base sample}
+-- cat/layers/base/files/hello.txt --
+hi
+-- cat/layers/web/islands/layer.yaml --
+requires: [base]
+examples:
+  - {path: web/src/counter.tsx, note: counter island}
+-- cat/layers/web/islands/files/web/src/counter.tsx --
+x
+-- cat/layers/web/plain/layer.yaml --
+requires: [base]
+-- cat/layers/web/plain/files/plain.txt --
+p

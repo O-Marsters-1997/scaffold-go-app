@@ -126,15 +126,19 @@ func (s *Scaffolder) New(ctx context.Context, req Request) (AnswersFile, error) 
 	if err != nil {
 		return AnswersFile{}, err
 	}
-	if err := writeBrief(req.Dir, req.Name, layers, af); err != nil {
+	b, err := buildBrief(req.Name, layers, af.Layers, af)
+	if err != nil {
 		return AnswersFile{}, err
+	}
+	if err := brief.Write(req.Dir, b); err != nil {
+		return AnswersFile{}, fmt.Errorf("write brief: %w", err)
 	}
 	return af, nil
 }
 
-func writeBrief(dir, name string, layers []catalog.Layer, af AnswersFile) error {
+func buildBrief(name string, layers []catalog.Layer, briefLayers []string, af AnswersFile) (brief.Brief, error) {
 	data := render.Data{Name: name, About: af.About, Answers: af.Answers, Layers: af.Layers}
-	b := brief.Brief{About: af.About, Layers: af.Layers}
+	b := brief.Brief{About: af.About, Layers: briefLayers}
 	for _, l := range layers {
 		if len(l.Examples) == 0 {
 			continue
@@ -143,16 +147,13 @@ func writeBrief(dir, name string, layers []catalog.Layer, af AnswersFile) error 
 		for _, e := range l.Examples {
 			p, err := render.RenderPath(e.Path, data)
 			if err != nil {
-				return fmt.Errorf("layer %s: example %s: %w", l.Path, e.Path, err)
+				return brief.Brief{}, fmt.Errorf("layer %s: example %s: %w", l.Path, e.Path, err)
 			}
 			sec.Examples = append(sec.Examples, catalog.Example{Path: p, Note: e.Note})
 		}
 		b.Sections = append(b.Sections, sec)
 	}
-	if err := brief.Write(dir, b); err != nil {
-		return fmt.Errorf("write brief: %w", err)
-	}
-	return nil
+	return b, nil
 }
 
 func (s *Scaffolder) Add(ctx context.Context, dir, layer string, answers map[string]string) (AnswersFile, error) {
@@ -179,7 +180,26 @@ func (s *Scaffolder) Add(ctx context.Context, dir, layer string, answers map[str
 	if err != nil {
 		return AnswersFile{}, fmt.Errorf("resolve %s: %w", dir, err)
 	}
-	return s.apply(ctx, dir, filepath.Base(abs), fresh, names, prior, answers)
+	name := filepath.Base(abs)
+	af, err := s.apply(ctx, dir, name, fresh, names, prior, answers)
+	if err != nil {
+		return AnswersFile{}, err
+	}
+	freshNames := make([]string, len(fresh))
+	for i, l := range fresh {
+		freshNames[i] = l.Path
+	}
+	b, err := buildBrief(name, fresh, freshNames, af)
+	if err != nil {
+		return AnswersFile{}, err
+	}
+	if len(b.Sections) == 0 {
+		return af, nil
+	}
+	if err := brief.Write(dir, b); err != nil {
+		return AnswersFile{}, fmt.Errorf("write brief: %w", err)
+	}
+	return af, nil
 }
 
 func ReadAnswersFile(dir string) (AnswersFile, error) {
