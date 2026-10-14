@@ -1,0 +1,26 @@
+# Project brief
+
+## Purpose
+
+A tool that greets people
+
+## Layers
+
+- base
+- go/cli
+
+## Examples from go/cli
+
+- `internal/commands/commands.go`: hello command; keep the command registration pattern
+- `e2e/tests/hello.txtar`: e2e for the hello command
+
+## Done when
+
+- [ ] Every example above is replaced or deleted
+- [ ] The Purpose is confirmed in CONTEXT.md
+- [ ] BRIEF.md is deleted
+- [ ] The pointer line is removed from AGENTS.md
+
+## Examples from web/spa
+
+- `web/src/App.tsx`: sample page

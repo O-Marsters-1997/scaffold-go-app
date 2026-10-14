@@ -1,0 +1,27 @@
+{{- define "sections" -}}
+{{- range .}}
+## Examples from {{.Layer}}
+{{range .Examples}}
+- `{{.Path}}`: {{.Note}}
+{{- end}}
+{{end -}}
+{{- end -}}
+{{- define "brief" -}}
+# Project brief
+
+## Purpose
+
+{{if .About}}{{.About}}{{else}}See the Purpose section in CONTEXT.md.{{end}}
+
+## Layers
+{{range .Layers}}
+- {{.}}
+{{- end}}
+{{template "sections" .Sections}}
+## Done when
+
+- [ ] Every example above is replaced or deleted
+- [ ] The Purpose is confirmed in CONTEXT.md
+- [ ] BRIEF.md is deleted
+- [ ] The pointer line is removed from AGENTS.md
+{{end -}}
