@@ -1,2 +1,7 @@
 requires: [go, infra/postgres]
 skills: [postgres-best-practices]
+examples:
+  - {path: db/migrations/00001_create_notes.sql, note: "sample notes migration"}
+  - {path: db/queries/notes.sql, note: "sample notes queries"}
+  - {path: internal/db/notes.sql.go, note: "sqlc output for the notes queries"}
+  - {path: internal/db/models.go, note: "sqlc models for the notes table"}

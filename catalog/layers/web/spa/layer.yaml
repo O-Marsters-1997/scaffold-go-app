@@ -1,3 +1,7 @@
 requires: [go/service]
 skills: [frontend-best-practices, tailwind-shadcn]
 post: [bun install]
+examples:
+  - {path: web/src/App.tsx, note: "sample app component"}
+  - {path: DESIGN.md, note: "fill from the Purpose; don't delete"}
+  - {path: PRODUCT.md, note: "fill from the Purpose; don't delete"}

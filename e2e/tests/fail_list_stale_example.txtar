@@ -1,0 +1,11 @@
+! exec scaff --catalog cat list
+stderr 'layer go'
+stderr 'example path matches no file in the layer'
+stderr 'gone.go'
+! stdout .
+
+-- cat/layers/go/layer.yaml --
+examples:
+  - {path: gone.go, note: stale}
+-- cat/layers/go/files/main.go --
+package main

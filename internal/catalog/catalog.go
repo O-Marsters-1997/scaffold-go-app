@@ -27,12 +27,18 @@ type Catalog struct {
 	Presets map[string]Preset
 }
 
+type Example struct {
+	Path string `yaml:"path"`
+	Note string `yaml:"note"`
+}
+
 type Layer struct {
 	Path      string
 	Requires  []string
 	Questions []Question
 	Skills    []string
 	Post      []string
+	Examples  []Example
 	Files     fs.FS
 }
 
@@ -62,6 +68,8 @@ var (
 	ErrUnknownLayer  = errors.New("unknown layer")
 	ErrUnknownPreset = errors.New("unknown preset")
 	ErrRequiresCycle = errors.New("layer requires form a cycle")
+
+	ErrUnknownExample = errors.New("example path matches no file in the layer")
 )
 
 type layerManifest struct {
@@ -69,6 +77,7 @@ type layerManifest struct {
 	Questions []Question `yaml:"questions"`
 	Skills    []string   `yaml:"skills"`
 	Post      []string   `yaml:"post"`
+	Examples  []Example  `yaml:"examples"`
 }
 
 type presetManifest struct {
@@ -145,14 +154,29 @@ func loadLayer(fsys fs.FS, manifestPath, dir string) (Layer, error) {
 	if err != nil {
 		return Layer{}, fmt.Errorf("open files of layer %s: %w", name, err)
 	}
+	for _, e := range m.Examples {
+		if !exampleExists(files, e.Path) {
+			return Layer{}, fmt.Errorf("layer %s: %w: %s", name, ErrUnknownExample, e.Path)
+		}
+	}
 	return Layer{
 		Path:      name,
 		Requires:  m.Requires,
 		Questions: m.Questions,
 		Skills:    m.Skills,
 		Post:      m.Post,
+		Examples:  m.Examples,
 		Files:     files,
 	}, nil
+}
+
+func exampleExists(files fs.FS, p string) bool {
+	for _, suffix := range []string{"", ".tmpl", ".append", ".append.tmpl"} {
+		if _, err := fs.Stat(files, p+suffix); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 func (q Question) validate() error {

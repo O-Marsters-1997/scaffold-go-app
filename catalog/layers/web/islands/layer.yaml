@@ -1,3 +1,10 @@
 requires: [go/service]
 skills: [frontend-best-practices, htmx-go-templates]
 post: [bun install]
+examples:
+  - {path: web/src/counter.tsx, note: "sample counter island"}
+  - {path: internal/web/index.gohtml, note: "sample page"}
+  - {path: internal/web/web.go, note: "keep the embed setup, drop the sample page"}
+  - {path: internal/web/web_test.go, note: "tests the sample page"}
+  - {path: DESIGN.md, note: "fill from the Purpose; don't delete"}
+  - {path: PRODUCT.md, note: "fill from the Purpose; don't delete"}
