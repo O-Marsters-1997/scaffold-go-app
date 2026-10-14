@@ -7,6 +7,7 @@ import (
 	"maps"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/charmbracelet/huh"
 
@@ -21,6 +22,20 @@ type Form struct {
 }
 
 var _ scaffold.Asker = (*Form)(nil)
+
+func (f *Form) AskAbout(ctx context.Context) (string, error) {
+	var about string
+	input := huh.NewInput().Title("What is this project?").Value(&about).Validate(func(v string) error {
+		if strings.TrimSpace(v) == "" {
+			return errors.New("describe what the project is for")
+		}
+		return nil
+	})
+	if err := f.run(ctx, input); err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(about), nil
+}
 
 func (f *Form) ChooseLayers(ctx context.Context, c *catalog.Catalog) ([]string, error) {
 	var from string

@@ -48,6 +48,14 @@ func newCommand(embeddedRef string) *cli.Command {
 			if err != nil {
 				return err
 			}
+			about := cmd.String("about")
+			if strings.TrimSpace(about) == "" {
+				if a := formAsker(); a != nil {
+					if about, err = a.AskAbout(ctx); err != nil {
+						return err
+					}
+				}
+			}
 			s := scaffold.Scaffolder{Catalog: c, Runner: runner}
 			if len(layers) == 0 {
 				s.Asker = formAsker()
@@ -55,7 +63,7 @@ func newCommand(embeddedRef string) *cli.Command {
 			_, err = s.New(ctx, scaffold.Request{
 				Dir:     name,
 				Name:    filepath.Base(abs),
-				About:   cmd.String("about"),
+				About:   about,
 				Layers:  layers,
 				Answers: answers,
 			})

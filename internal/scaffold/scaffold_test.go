@@ -252,6 +252,10 @@ type fakeAsker struct {
 	asked   map[string][]string
 }
 
+func (f *fakeAsker) AskAbout(context.Context) (string, error) {
+	return "", nil
+}
+
 func (f *fakeAsker) ChooseLayers(context.Context, *catalog.Catalog) ([]string, error) {
 	return f.layers, nil
 }

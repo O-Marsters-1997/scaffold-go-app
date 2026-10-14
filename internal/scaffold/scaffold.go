@@ -58,6 +58,7 @@ type Request struct {
 }
 
 type Asker interface {
+	AskAbout(ctx context.Context) (string, error)
 	ChooseLayers(ctx context.Context, c *catalog.Catalog) ([]string, error)
 	Ask(ctx context.Context, layer string, qs []catalog.Question) (map[string]string, error)
 }
