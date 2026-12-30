@@ -177,7 +177,7 @@ and the installed skills. It is what makes `add`, and a later `update`, possible
 What each layer encodes is distilled from the three repos. Go code uses Go 1.26 and a thin
 `main.go` built on `signal.NotifyContext` and `run(ctx) error`, with everything in `internal/`,
 slog and go-cmp. Linting uses golangci-lint v2 with the shared linter set run in Docker at a pinned
-version. CI runs test with `-race`, e2e, lint, build on Ubuntu and macOS, a tidy diff and a
+version. CI runs test with `-race`, e2e, lint, build on Ubuntu, a tidy diff and a
 generated-code drift check, and e2e tests use testscript. Postgres uses postgres:17 in compose with
 a healthcheck, plus goose, sqlc and pgx, and tests run against a real database. Web uses bun, vite,
 Tailwind v4, Biome and TypeScript. CLI releases use urfave/cli v3, goreleaser and Homebrew.
